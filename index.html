@@ -881,7 +881,7 @@ function chart(o){
  return`<svg class=ch viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.title||'Chart')}">${g}</svg>`}
 const isPC=()=>{const v=(S.set||{}).view||'auto';return v=='pc'||(v=='auto'&&innerWidth>=900)};
 function chartW(){const a=$('#app');if(!a)return 600;const w=a.clientWidth-(isPC()?48:0);return (isPC()&&(tab=='p')?w/2-16:w)-30}
-let ALLP=false,PREV=false,sxSel='';
+let ALLP=false,PREV=false,sxSel='',WIPE=0;
 const C1='var(--ac)',C2='var(--mut)',C3='var(--red)',C4='var(--amb)';
 
 /* ---------- TODAY: laid out in the order of the day ---------- */
@@ -1270,7 +1270,17 @@ function renderS(){
  <div class=card><h3>Backup and export</h3><div class=mut>Keep a copy now and then. The CSV has one row per day for spreadsheets or other systems.</div><div class=row style="margin:10px 0"><button class=btn id=bjson>Download backup</button><button class="btn alt" id=bcsv>Download CSV</button><button class="btn alt" id=bk>Show backup text</button></div>
  <h4 style="margin-top:12px">Restore or bring in your old log</h4><div class=mut>In the old version: Setup → Show backup, copy the text, then paste it here. Or choose a backup file.</div><textarea id=bt style="min-height:100px" placeholder="Paste backup text here" aria-label="Backup text"></textarea><div class=row style="margin-top:8px"><button class=btn id=rs>Restore from text</button><label class="btn alt" style="cursor:pointer">Choose file<input type=file id=rf accept=".json,.txt,application/json,text/plain" hidden></label><button class="x" id=bcp>Copy text</button><span id=rsm class=mut></span></div></div>
  <div class=card><h3>Safety</h3><div style="margin-top:4px">Avoid heavy deadlifts, medicine-ball slams, battle ropes and jump rope until your surgeon or PT clears them. New bowel or bladder control problems, saddle numbness or rapidly worsening leg weakness need urgent medical attention.</div></div>
- <div class=card><div class=mut style="margin-bottom:8px">${G.on?"Sync is on, so this erases your log on every signed-in device and in Google Drive.":"Erases everything saved in this browser."}</div><button class="btn alt" id=wipe style="border-color:var(--red);color:var(--red)">Erase all data</button></div></div>`}
+ <div class=card id=wipecard style="${WIPE?'border-color:var(--red);box-shadow:0 0 0 1px var(--red)':''}"><h3>Erase all data</h3>${wipeHTML()}</div></div>`}
+function wipeHTML(){const days=Object.keys(S.logs).length;
+ if(WIPE==0)return`<div class=mut style="margin:4px 0 10px">Permanently deletes your log${G.on?' on every signed-in device and in Google Drive':' in this browser'}.</div><button class="btn alt" id=wipe style="border-color:var(--red);color:var(--red)">Erase all data…</button>`;
+ if(WIPE==1)return`<div style="margin:6px 0 10px"><b style="color:var(--red)">Step 1 of 2: Are you sure?</b><ul style="margin:6px 0">
+  <li>This deletes all <b>${days}</b> logged day${days==1?'':'s'}: workouts, walks, stretching, pain, heart rate, blood pressure, sleep, mood, weight and notes.</li>
+  <li>It also resets your exercise plan, locations, medicine list and settings.</li>
+  ${G.on?'<li><b>Sync is on:</b> it erases the log on your phone, iPad, PC and in Google Drive too.</li>':'<li>Other devices and backup files you saved are not affected.</li>'}
+  <li>It can’t be undone. The only way back is a backup file.</li></ul>
+  <div class=row><button class=btn id=wipebk>Download a backup first</button><button class="btn alt" id=wipe2 style="border-color:var(--red);color:var(--red)">Continue</button><button class=x id=wipeno>Cancel</button></div></div>`;
+ return`<div style="margin:6px 0 10px"><b style="color:var(--red)">Step 2 of 2: Type ERASE to confirm</b><div class=mut style="margin:4px 0 8px">Last chance. ${G.on?'Your log will be erased everywhere.':'Your log will be erased from this browser.'}</div>
+  <div class=row><input type=text id=wipetxt placeholder="Type ERASE" autocomplete=off autocapitalize=characters aria-label="Type ERASE to confirm" style="width:160px"><button class=btn id=wipego disabled style="background:var(--red);border-color:var(--red);color:#fff;opacity:.45">Erase everything</button><button class=x id=wipeno>Cancel</button></div></div>`}
 function csv(){const cols=['date','day','location','lifting_sets','volume_lb','walk_min','walk_mi','stretch_min','pain','tingling','notes','sick','illness','morning_hr','bp_sys','bp_dia','mood_avg','steps','move_cal','exercise_min','stand_hrs','body_weight_lb','nutrition_score','sleep_hours','sleep_quality','meds_taken','symptom_areas','hr_bp_notes'];
  const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const ks=[...new Set([...Object.keys(S.logs),...S.body.map(b=>b.d),...Object.keys(S.nut)])].sort();
@@ -1404,7 +1414,7 @@ function go(id){if(S.set.col[id]){delete S.set.col[id];save();renderT()}const e=
 
 /* ---------- clicks ---------- */
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,id=t.id;
- if(d.tab){tab=d.tab;render();scrollTo(0,0);return}
+ if(d.tab){WIPE=0;tab=d.tab;render();scrollTo(0,0);return}
  if(d.nav!==undefined){cd=d.nav==0?today():addD(cd,+d.nav);mv=0;mt=[];renderT();return}
  if(d.go){go(d.go);return}
  if(d.col){S.set.col[d.col]?delete S.set.col[d.col]:S.set.col[d.col]=1;save();renderT();return}
@@ -1464,7 +1474,11 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(id=='bk'){$('#bt').value=JSON.stringify(S);return}
  if(id=='bcp'){const v=$('#bt').value||JSON.stringify(S);try{await navigator.clipboard.writeText(v);$('#rsm').textContent='Copied'}catch(er){$('#bt').value=v;$('#bt').select();$('#rsm').textContent='Selected: copy it from the box'}return}
  if(id=='rs'){$('#rsm').textContent=restore($('#bt').value)?'Restored':'That doesn’t look like a backup';if($('#rsm').textContent=='Restored')$('#bt').value='';return}
- if(id=='wipe'){if(sure(t,'Tap again to erase everything')){S=blank();norm();save();applySet();t.textContent='Erased'}return}
+ if(id=='wipe'){WIPE=1;renderS();$('#wipecard').scrollIntoView({block:'center'});return}
+ if(id=='wipe2'){WIPE=2;renderS();$('#wipecard').scrollIntoView({block:'center'});$('#wipetxt').focus();return}
+ if(id=='wipeno'){WIPE=0;renderS();return}
+ if(id=='wipebk'){saveFile(`Training log backup ${today()}.json`,JSON.stringify(S),t);return}
+ if(id=='wipego'){if($('#wipetxt').value.trim().toUpperCase()!='ERASE')return;S=blank();norm();save();applySet();WIPE=0;renderS();const c=$('#wipecard');c.insertAdjacentHTML('beforeend','<div style="margin-top:8px;font-weight:600">Everything was erased.</div>');return}
  if(d.tm){if(d.tm=='sw'){T.run=false;T.m='sw';T.r=0;tstart()}else{const v=+d.tm;S.rest=v;save();tcd(v)}return}
  if(id=='tmx'){if(!isPC())$('#tm').classList.toggle('open');return}
  if(id=='tgo'){T.run?tpause():tstart();return}
@@ -1480,6 +1494,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,id=t.id;
  if(d.s){const v=t.type=='checkbox'?t.checked:(t.type=='text'||d.s=='theme'?t.value:+t.value);if(d.s=='rest'||d.s=='goal')S[d.s]=v;else S.set[d.s]=v;save();applySet();if(d.s=='name')brand();if(d.s=='view'){LM=isPC();applyView();render()}return}
  if(id=='acc'){S.set.acc=t.value;save();applySet();return}
  if(id=='hcs'){hrc=t.value;return}if(id=='bcs'){bpc=t.value;return}if(id=='mcs'){mc=t.value;return}
+ if(id=='wipetxt'){const ok=t.value.trim().toUpperCase()=='ERASE',b=$('#wipego');b.disabled=!ok;b.style.opacity=ok?1:.45;return}
  if(id=='jd'){if(t.value){cd=t.value;renderT()}return}
  if(id=='goal'){S.goal=t.value;save();return}
  if(id=='exs'){exSel=t.value;renderP();return}
@@ -1525,7 +1540,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.21.1027',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.21.1031',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
