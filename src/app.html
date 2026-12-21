@@ -1002,6 +1002,10 @@ function healthImport(raw){
  const L={};String(raw).split(/\r?\n/).forEach(x=>{const i=x.indexOf('=');if(i>0)L[x.slice(0,i).trim().toLowerCase()]=x.slice(i+1).trim()});
  const ds=/^\d{4}-\d\d-\d\d$/.test(L.date||'')?L.date:today(),l=S.logs[ds]||(S.logs[ds]={}),a=l.act=l.act||{},from=new Set(a._h||[]),done=[],kept=[];
  const put=(k,v,label)=>{if(v==null||isNaN(v))return;if(hasV(a[k])&&!from.has(k)&&String(a[k])!==''){kept.push(label);return}a[k]=String(v);from.add(k);done.push(label)};
+ /* a bubble linked to the wrong Health block shows up as two lines with the same number: keep the first, flag the other */
+ const warn=[],seen={},NAME={steps:'steps',mv:'Move (Active Energy)',ex:'Exercise (Exercise Minutes)',mi:'distance (Walking + Running Distance)',rhr:'resting heart rate'};
+ ['steps','mv','ex','mi','rhr'].forEach(k=>{const v=hNum(L[k]);if(v==null||v==0)return;const key=String(v);if(seen[key]){warn.push(`<b>${k}=</b> came through the same as <b>${seen[key]}=</b> (${v}), so it wasn’t saved. In the Shortcut, tap the bubble after ${k}=, then Reveal Action: it should highlight ${NAME[k]}.`);delete L[k]}else seen[key]=k});
+ if(warn.length&&L.ex===undefined&&hasV(a.ex)&&from.has('ex')){delete a.ex;from.delete('ex')}
  let mi=hNum(L.mi);if(mi!=null&&/km/i.test(L.mi))mi=mi*0.621371;
  let mv=hNum(L.mv);if(mv!=null&&/kj/i.test(L.mv))mv=mv/4.184;
  put('steps',hNum(L.steps)!=null?Math.round(hNum(L.steps)):null,'steps');
@@ -1013,7 +1017,7 @@ function healthImport(raw){
  [['hrhi','hrh'],['hrlo','hrl']].forEach(([k,f])=>{const v=hNum(L[k]);if(v!=null&&!hasV(l[f])){l[f]=String(Math.round(v));done.push(k=='hrhi'?'high heart rate':'low heart rate')}});
  const r=hNum(L.rhr);
  if(r!=null&&r>=25&&r<=200){l.hr=(l.hr||[]).filter(x=>!(x.src=='health'&&x.c=='Resting (Watch)'));l.hr.push({t:'06:00',b:Math.round(r),c:'Resting (Watch)',src:'health',n:'From Apple Health'});sortT(l.hr);done.push('resting heart rate')}
- save();return{ds,done,kept}}
+ save();return{ds,done,kept,warn}}
 function checkHealthHash(){
  const m=location.hash.match(/^#health=(.*)$/s);if(!m)return;
  let raw='';try{raw=decodeURIComponent(m[1])}catch(e){raw=m[1]}
@@ -1022,7 +1026,7 @@ function checkHealthHash(){
  const r=healthImport(raw);tab='t';cd=r.ds;render();
  const a=(S.logs[r.ds]||{}).act||{};
  const sum=[hasV(a.steps)?num(a.steps).toLocaleString()+' steps':'',hasV(a.mv)?a.mv+' Move cal':'',hasV(a.ex)?a.ex+' exercise min':'',(hasV(a.st)&&(a._h||[]).includes('st'))?a.st+' stand hrs':''].filter(Boolean).join(' · ');
- banner(`<span>Apple Health updated${r.done.length?'':' nothing new'}${sum?': '+esc(sum):''}.${r.kept.length?' Kept what you typed for '+esc(r.kept.join(', '))+'.':''}${G.on&&!gsValid()?' Tap Sync to send it to your other devices.':''}</span>${G.on&&!gsValid()?'<button class="btn sm" id=gss>Sync</button>':''}<button class="btn sm" id=updx>OK</button>`)}
+ banner(`<span>Apple Health updated${r.done.length?'':' nothing new'}${sum?': '+esc(sum):''}.${r.kept.length?' Kept what you typed for '+esc(r.kept.join(', '))+'.':''}${G.on&&!gsValid()?' Tap Sync to send it to your other devices.':''}${(r.warn||[]).map(w=>'<br>⚠ '+w).join('')}</span>${G.on&&!gsValid()?'<button class="btn sm" id=gss>Sync</button>':''}<button class="btn sm" id=updx>OK</button>`)}
 window.addEventListener('hashchange',checkHealthHash);
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&(t.id=='updx'||(t.id=='gss'&&t.closest('#upd'))))setTimeout(()=>banner(''),t.id=='gss'?1500:0)});
 function healthBtn(){return isPC()?'':`<a class="btn alt hsync" href="${SC_URL}">Sync Apple Health</a>`}
