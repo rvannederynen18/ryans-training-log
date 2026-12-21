@@ -499,7 +499,7 @@ function medsHTML(l){const m=l.meds||{};
  return`<div class=sub><h4>Medicines and supplements</h4>${S.meds.length?S.meds.map(x=>`<label class=ck><input type=checkbox data-med="${esc(x)}" ${m[x]?'checked':''}>${esc(x)}</label>`).join(''):'<div class=mut>Add the ones you take under Setup, then tick them off here each day.</div>'}</div>`}
 
 function hrHTML(l){const a=l.hr||[];
- return`<div class=sub><h4>Heart rate</h4><div class=mut>From your Apple Watch or a manual check. A reading at the same time each morning gives the cleanest trend.</div>${a.map((x,i)=>`<div class=hrow><b>${esc(x.b)}</b><span class=mut>bpm</span><span>${esc(x.c)}</span><span class=mut>${esc(x.t)}</span><button class="x sp" data-hd=${i}>Delete</button>${noteTxt(x)?`<div class=note>${esc(noteTxt(x))}</div>`:''}</div>`).join('')}
+ return`<div class=sub><h4>Heart rate</h4><div class=row style="margin:4px 0 10px;gap:8px"><span class=mut>Today’s range from your Watch:</span><label class=row style="gap:6px">High<input type=number inputmode=numeric data-k=hrh value="${esc(l.hrh??'')}" placeholder=bpm aria-label="Today's highest heart rate"></label><label class=row style="gap:6px">Low<input type=number inputmode=numeric data-k=hrl value="${esc(l.hrl??'')}" placeholder=bpm aria-label="Today's lowest heart rate"></label></div><div class=mut>From your Apple Watch or a manual check. A reading at the same time each morning gives the cleanest trend.</div>${a.map((x,i)=>`<div class=hrow><b>${esc(x.b)}</b><span class=mut>bpm</span><span>${esc(x.c)}</span><span class=mut>${esc(x.t)}</span><button class="x sp" data-hd=${i}>Delete</button>${noteTxt(x)?`<div class=note>${esc(noteTxt(x))}</div>`:''}</div>`).join('')}
  ${ctxPick('hcs',HRC,hrc,'hc')}
  <div class=mut style="margin-top:10px">Why might it be high or low? Optional.</div>${tagRow(hrt,'rt')}<input type=text id=hn placeholder="Note, like: just carried groceries upstairs" aria-label="Heart rate note" style="width:100%;margin-top:8px">
  <div class=row style="margin-top:10px"><input type=number inputmode=numeric id=hb placeholder=bpm aria-label="Heart rate in beats per minute"><input type=time id=ht value="${nowT()}" aria-label="Time"><button class=btn id=hadd>Add</button></div></div>`}
@@ -578,7 +578,7 @@ function agg(from){
  const to=today(),wm=mon(to),wk=[],A={};
  for(let k=mon(from);k<=wm;k=addD(k,7)){wk.push(k);A[k]={l:0,v:0,w:0,s:0,days:0}}
  const keys=Object.keys(S.logs).filter(k=>k>=from&&k<=to).sort();
- const ex={},sy=[],hr=[],bp=[],mood=[],act=[],loc={},sick=[],sleep=[],sides={},areas={};let tv=0,tw=0,ts=0,ad=0,ld=0;
+ const hrr=[],ex={},sy=[],hr=[],bp=[],mood=[],act=[],loc={},sick=[],sleep=[],sides={},areas={};let tv=0,tw=0,ts=0,ad=0,ld=0;
  keys.forEach(dk=>{const l=S.logs[dk],a=A[mon(dk)];if(!a)return;let any=false,lf=false;
   if(l.sleep&&(hasV(l.sleep.h)||l.sleep.q))sleep.push({d:dk,h:hasV(l.sleep.h)?num(l.sleep.h):null,q:l.sleep.q||null});
   Object.entries(l.map||{}).forEach(([r,v])=>{const a=areas[r]=areas[r]||{p:0,t:0};if(v!='t')a.p++;if(v!='p')a.t++});
@@ -591,13 +591,14 @@ function agg(from){
   const p=hasV(l.pain)?num(l.pain):null,tg=({None:0,Mild:1,Worse:2})[l.tingle];
   if(p!=null||l.tingle||l.note)sy.push({d:dk,p,t:tg??null,tl:l.tingle||'',n:l.note||''});
   (l.hr||[]).forEach(x=>hr.push(Object.assign({d:dk},x)));
+  if(hasV(l.hrh)||hasV(l.hrl))hrr.push({d:dk,hi:hasV(l.hrh)?num(l.hrh):null,lo:hasV(l.hrl)?num(l.hrl):null});
   (l.bp||[]).forEach(x=>bp.push(Object.assign({},x,{dia:x.d,d:dk})));
   (l.mood||[]).forEach(x=>mood.push(Object.assign({d:dk},x)));
   const ac=l.act;if(ac&&Object.values(ac).some(hasV))act.push(Object.assign({d:dk},ac));
   if(l.sick)sick.push({d:dk,t:l.sick.t||[],n:l.sick.n||''})});
  const body=S.body.filter(b=>b.d>=from&&b.d<=to).sort((a,b)=>a.d<b.d?-1:1);
  const eps=[];sick.forEach(s=>{const e=eps[eps.length-1];if(e&&addD(e.e,1)==s.d){e.e=s.d;e.n++;s.t.forEach(x=>e.t.add(x));if(s.n)e.m.push(s.n)}else eps.push({s:s.d,e:s.d,n:1,t:new Set(s.t),m:s.n?[s.n]:[]})});
- return{from,to,wk,A,ex,sy,hr,bp,mood,act,loc,eps,sick,body,sleep,sides,areas,tv,tw,ts,ad,ld,nw:wk.length||1}}
+ return{from,to,wk,A,hrr,ex,sy,hr,bp,mood,act,loc,eps,sick,body,sleep,sides,areas,tv,tw,ts,ad,ld,nw:wk.length||1}}
 const win=(arr,a,b)=>arr.filter(x=>x.d>=a&&x.d<=b);
 function delta(cur,prev,goodUp,unit){if(cur==null||prev==null)return'';const d=Math.round((cur-prev)*10)/10;if(!d)return`<em>same as last week</em>`;const good=goodUp?d>0:d<0;return`<em class=${good?'up':'dn'}>${d>0?'▲ +':'▼ '}${d}${unit||''} ${isPC()?'vs prior week':'vs last wk'}</em>`}
 
@@ -638,8 +639,8 @@ function renderP(){
  else h+=card('Right vs. left','<div class=empty>Lifts with “/ leg” or “/ side” in the target get separate Right and Left boxes. Log them to see this.</div>');
  const slp=G.sleep.slice(-60);
  h+=card('Sleep',chart({type:'bar',labels:slp.map(s=>md(s.d)),series:[{name:'Hours',data:slp.map(s=>s.h),c:C1,tips:slp.map(s=>s.q?SLQ[s.q-1]+' sleep':'')}],title:'Sleep hours'}),slp.length?`Average ${av(slp.map(s=>s.h),1)??'–'} hours`+(slp.some(s=>s.q)?`, quality ${av(slp.map(s=>s.q),1)} out of 5`:'')+'. Hover a bar for that night’s quality.':'Log it each morning in the check-in.');
- const hk=[...new Set(G.hr.map(x=>x.d))],gb=(d,c)=>av(G.hr.filter(x=>x.d==d&&c.includes(x.c)).map(x=>num(x.b))),hn=(d,c)=>G.hr.filter(x=>x.d==d&&c.includes(x.c)&&noteTxt(x)).map(x=>`${x.t} ${x.b} bpm: ${noteTxt(x)}`).join('\n');
- h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning','Resting (Watch)'])),c:C1,tips:hk.map(d=>hn(d,['Morning']))},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day. Bigger dots have a note: hover or tap them to read it.',1);
+ const hk=[...new Set([...G.hr.map(x=>x.d),...G.hrr.map(x=>x.d)])].sort(),rr=d=>G.hrr.find(x=>x.d==d)||{},gb=(d,c)=>av(G.hr.filter(x=>x.d==d&&c.includes(x.c)).map(x=>num(x.b))),hn=(d,c)=>G.hr.filter(x=>x.d==d&&c.includes(x.c)&&noteTxt(x)).map(x=>`${x.t} ${x.b} bpm: ${noteTxt(x)}`).join('\n');
+ h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning','Resting (Watch)'])),c:C1,tips:hk.map(d=>hn(d,['Morning']))},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))},{name:'Daily high',data:hk.map(d=>rr(d).hi??null),c:C4,dash:1},{name:'Daily low',data:hk.map(d=>rr(d).lo??null),c:C2,dash:1}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day. Bigger dots have a note: hover or tap them to read it.',1);
  const bk=[...new Set(G.bp.map(x=>x.d))];
  h+=card('Blood pressure',chart({type:'line',labels:bk.map(md),series:[{name:'Systolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.s)))),c:C3,tips:bk.map(d=>G.bp.filter(x=>x.d==d&&noteTxt(x)).map(x=>`${x.t} ${x.s}/${x.dia}: ${noteTxt(x)}`).join('\n'))},{name:'Diastolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.dia)))),c:C1}],zero:false,title:'Blood pressure'}),'mmHg, averaged per day. Your doctor can tell you your target range.',1);
  const mk=[...new Set(G.mood.map(x=>x.d))],tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));const top=Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -847,11 +848,11 @@ function wipeHTML(){const days=Object.keys(S.logs).length;
   <div class=row><button class=btn id=wipebk>Download a backup first</button><button class="btn alt" id=wipe2 style="border-color:var(--red);color:var(--red)">Continue</button><button class=x id=wipeno>Cancel</button></div></div>`;
  return`<div style="margin:6px 0 10px"><b style="color:var(--red)">Step 2 of 2: Type ERASE to confirm</b><div class=mut style="margin:4px 0 8px">Last chance. ${G.on?'Your log will be erased everywhere.':'Your log will be erased from this browser.'}</div>
   <div class=row><input type=text id=wipetxt placeholder="Type ERASE" autocomplete=off autocapitalize=characters aria-label="Type ERASE to confirm" style="width:160px"><button class=btn id=wipego disabled style="background:var(--red);border-color:var(--red);color:#fff;opacity:.45">Erase everything</button><button class=x id=wipeno>Cancel</button></div></div>`}
-function csv(){const cols=['date','day','location','lifting_sets','volume_lb','walk_min','walk_mi','stretch_min','pain','tingling','notes','sick','illness','morning_hr','bp_sys','bp_dia','mood_avg','steps','move_cal','exercise_min','stand_hrs','body_weight_lb','nutrition_score','sleep_hours','sleep_quality','meds_taken','symptom_areas','hr_bp_notes'];
+function csv(){const cols=['date','day','location','lifting_sets','volume_lb','walk_min','walk_mi','stretch_min','pain','tingling','notes','sick','illness','morning_hr','bp_sys','bp_dia','mood_avg','steps','move_cal','exercise_min','stand_hrs','body_weight_lb','nutrition_score','hr_high','hr_low','sleep_hours','sleep_quality','meds_taken','symptom_areas','hr_bp_notes'];
  const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const ks=[...new Set([...Object.keys(S.logs),...S.body.map(b=>b.d),...Object.keys(S.nut)])].sort();
  const rows=ks.map(k=>{const l=S.logs[k]||{},a=l.act||{};let sets=0,vol=0;Object.values(l.ex||{}).forEach(o=>(o.s||[]).forEach(s=>{if(s&&num(s[1])){sets++;vol+=num(s[0])*num(s[1])}}));const am=(l.hr||[]).find(x=>x.c=='Morning'),bp=(l.bp||[])[0],b=S.body.find(x=>x.d==k),n=S.nut[k];
-  return[k,dayName(k),l.loc,sets||'',vol||'',l.walk||'',l.walkmi||'',l.st?l.st*15:'',l.pain,l.tingle,l.note,l.sick?'yes':'',l.sick?(l.sick.t||[]).join('; '):'',am?am.b:'',bp?bp.s:'',bp?bp.d:'',av((l.mood||[]).map(m=>m.v),1)??'',a.steps,a.mv,a.ex,a.st,b?b.v:'',n?n.filter(Boolean).length:'',(l.sleep||{}).h,(l.sleep||{}).q?SLQ[l.sleep.q-1]:'',Object.keys(l.meds||{}).filter(m=>l.meds[m]).join('; '),REG.filter(([id])=>(l.map||{})[id]).map(([id,nm])=>nm+' '+SYM[l.map[id]][0].toLowerCase()).join('; '),[...(l.hr||[]),...(l.bp||[])].map(noteTxt).filter(Boolean).join('; ')].map(q).join(',')});
+  return[k,dayName(k),l.loc,sets||'',vol||'',l.walk||'',l.walkmi||'',l.st?l.st*15:'',l.pain,l.tingle,l.note,l.sick?'yes':'',l.sick?(l.sick.t||[]).join('; '):'',am?am.b:'',bp?bp.s:'',bp?bp.d:'',av((l.mood||[]).map(m=>m.v),1)??'',a.steps,a.mv,a.ex,a.st,b?b.v:'',n?n.filter(Boolean).length:'',l.hrh??'',l.hrl??'',(l.sleep||{}).h,(l.sleep||{}).q?SLQ[l.sleep.q-1]:'',Object.keys(l.meds||{}).filter(m=>l.meds[m]).join('; '),REG.filter(([id])=>(l.map||{})[id]).map(([id,nm])=>nm+' '+SYM[l.map[id]][0].toLowerCase()).join('; '),[...(l.hr||[]),...(l.bp||[])].map(noteTxt).filter(Boolean).join('; ')].map(q).join(',')});
  return[cols.join(','),...rows].join('\n')}
 function restore(txt){try{const x=JSON.parse(txt);if(x&&x.logs&&x.plan){S=Object.assign(blank(),x);norm();save();applySet();return true}}catch(e){}return false}
 
@@ -874,7 +875,8 @@ function repSpec(from){
  if(ak.length){H('Where symptoms were marked (days)');Tb(['Area','Days with pain','Days with tingling or numbness'],ak.map(([id,n])=>[n,G.areas[id].p,G.areas[id].t]))}
  if(G.sleep.length){H('Sleep');P(`Average ${av(G.sleep.map(s=>s.h),1)??'–'} hours over ${G.sleep.length} nights`+(G.sleep.some(s=>s.q)?`, quality ${av(G.sleep.map(s=>s.q),1)} out of 5.`:'.'));Ch({type:'bar',labels:G.sleep.map(s=>md(s.d)),series:[{name:'Hours',data:G.sleep.map(s=>s.h),c:PC.a}]})}
  if(G.body.length){H('Body weight (lb)');Ch({type:'line',labels:G.body.map(b=>md(b.d)),series:[{name:'lb',data:G.body.map(b=>num(b.v)),c:PC.a}],zero:false})}
- const by={};G.hr.forEach(x=>(by[x.c]=by[x.c]||[]).push(num(x.b)));H('Heart rate by check-in (bpm)');
+ const by={};G.hr.forEach(x=>(by[x.c]=by[x.c]||[]).push(num(x.b)));
+ if(G.hrr.length){H('Daily heart rate range (bpm)');const his=G.hrr.map(x=>x.hi).filter(v=>v!=null),los=G.hrr.map(x=>x.lo).filter(v=>v!=null);P((his.length?`Highs average ${av(his)}, highest ${Math.max(...his)}. `:'')+(los.length?`Lows average ${av(los)}, lowest ${Math.min(...los)}.`:''));Ch({type:'line',labels:G.hrr.map(x=>md(x.d)),series:[{name:'High',data:G.hrr.map(x=>x.hi),c:PC.c},{name:'Low',data:G.hrr.map(x=>x.lo),c:PC.a}],zero:false,span:1});Tb(['Date','High','Low'],G.hrr.slice(-21).map(x=>[fd(x.d),x.hi??'',x.lo??'']))}H('Heart rate by check-in (bpm)');
  if(G.hr.length)Tb(['Check-in','Readings','Average','Low','High'],HRC.filter(c=>by[c]).map(c=>[c,by[c].length,av(by[c]),Math.min(...by[c]),Math.max(...by[c])]));else P('No readings in this range.');
  const nr=[...G.hr.filter(x=>noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.b+' bpm',c:x.c,n:noteTxt(x)})),...G.bp.filter(x=>noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.s+'/'+x.dia,c:x.c,n:noteTxt(x)}))].sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1);
  if(nr.length){H('Heart rate and blood pressure notes');Tb(['Date','Time','Reading','Check-in','Note'],nr.slice(-25).map(x=>[fd(x.d),x.t,x.v,x.c,x.n]))}
@@ -983,6 +985,7 @@ function healthImport(raw){
  put('ex',hNum(L.ex)!=null?Math.round(hNum(L.ex)):null,'Exercise');
  put('st',hNum(L.st)!=null?Math.round(hNum(L.st)):null,'Stand');
  a._h=[...from];
+ [['hrhi','hrh'],['hrlo','hrl']].forEach(([k,f])=>{const v=hNum(L[k]);if(v!=null&&!hasV(l[f])){l[f]=String(Math.round(v));done.push(k=='hrhi'?'high heart rate':'low heart rate')}});
  const r=hNum(L.rhr);
  if(r!=null&&r>=25&&r<=200){l.hr=(l.hr||[]).filter(x=>!(x.src=='health'&&x.c=='Resting (Watch)'));l.hr.push({t:'06:00',b:Math.round(r),c:'Resting (Watch)',src:'health',n:'From Apple Health'});sortT(l.hr);done.push('resting heart rate')}
  save();return{ds,done,kept}}
@@ -1146,7 +1149,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,id=t.id;
  if(d.med!==undefined){(l.meds=l.meds||{})[d.med]=t.checked;save();updStat();return}
  if(d.sk!==undefined){if(l.sick){l.sick.n=t.value;save()}return}
  if(d.e){setVal(d.e,+d.j,+d.f,t.value);return}
- if(d.k){l[d.k]=(d.k=='walk'||d.k=='walkmi')?num(t.value):t.value;save();updStat()}});
+ if(d.k){l[d.k]=(d.k=='walk'||d.k=='walkmi')?num(t.value):t.value;if((d.k=='hrh'||d.k=='hrl')&&t.value==='')delete l[d.k];save();updStat()}});
 document.addEventListener('change',e=>{if(e.target.id=='rf'){const f=e.target.files[0];if(!f)return;f.text().then(x=>{$('#rsm').textContent=restore(x)?'Restored':'That file isn’t a backup'})}});
 
 /* ---------- rest timer ---------- */
