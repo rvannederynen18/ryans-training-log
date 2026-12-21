@@ -9,7 +9,7 @@ A daily training and health log, laid out in the order of the day: morning check
 - Nothing personal is in the code. Everything you log is saved in the browser on each device, never in this repo.
 - **Google sync:** Setup → Sign in to Google sync. Uses RV-1's Google app ID and saves privately to the hidden app folder in your Google Drive (`training-log-cfg.json` plus one file per year), so every signed-in device shows the same log. Changes merge field by field, so entries from two devices on the same day are both kept.
 - Without sync, to move your log to another device: **Setup → Download backup**, then **Setup → Choose file** under Restore on the new device. Keep backup files out of this repo, since it's public.
-- **Apple Health:** on iPhone, the **Sync Apple Health** button runs the Shortcut *Training Log Health*, which sends today's steps, distance, Move, Exercise, Stand and resting heart rate to the log. It fills fixed boxes for the day, so it never duplicates, and never replaces numbers you typed. Setup has the steps to build the Shortcut.
+- **Apple Health:** on iPhone, the **Sync Apple Health** button runs the Shortcut *Training Log Health*, which sends today's steps, distance, Move, Exercise and resting heart rate to the log. It fills fixed boxes for the day, so it never duplicates, and never replaces numbers you typed. Setup has the steps to build the Shortcut.
 - Phone: open the link in Safari, tap **Share → Add to Home Screen**. The **Phone view / Full view** button in the top bar switches layouts.
 - PC: open the link and press the full screen button in the top bar. Esc returns to normal view.
 - Works offline once loaded. PDFs are made on the device, no printer dialog needed.

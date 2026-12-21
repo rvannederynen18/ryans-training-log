@@ -225,6 +225,7 @@ const RTAG=['Anxious','Stressed','Sleepy','Just woke up','After coffee','After s
 const SLQ=['Poor','Fair','OK','Good','Great'];
 const REG=[['lb','Low back'],['lbt','Left buttock'],['rbt','Right buttock'],['lth','Left thigh'],['rth','Right thigh'],['lca','Left calf'],['rca','Right calf'],['lft','Left foot'],['rft','Right foot']];
 const SYM={p:['Pain','var(--red)'],t:['Tingling or numb','var(--amb)'],b:['Both','#8b5cf6']};
+const STAND=()=>Object.values(S.logs).some(l=>l&&l.act&&hasV(l.act.st));
 const noteTxt=x=>[(x.g||[]).join(', '),x.n].filter(Boolean).join(': ');
 const isSide=e=>/\/\s*(leg|side)/i.test((e&&e.t)||'');
 const BPC=['Morning','Midday','Evening','Before workout','After workout','Bedtime'];
@@ -455,7 +456,7 @@ function stat(l,ds){
  const done=ex.filter(e=>E[e.id]&&(E[e.id].s||[]).some(s=>s&&num(s[1]))).length;
  const bw=S.body.find(b=>b.d==ds),hr=l.hr||[],bp=l.bp||[],mo=l.mood||[];
  const sl=l.sleep||{},mdn=Object.values(l.meds||{}).filter(Boolean).length;
- const ci=hr.length+bp.length+mo.length+(bw?1:0)+(hasV(sl.h)||sl.q?1:0)+mdn;
+ const ci=hr.filter(x=>x.src!='health').length+bp.length+mo.length+(bw?1:0)+(hasV(sl.h)||sl.q?1:0)+mdn;
  const am=hr.find(x=>x.c=='Morning');
  const a=l.act||{};
  return{ex,done,bw,ci,am,
@@ -552,7 +553,7 @@ function walkHTML(l){return`<div class=sub><h4>Walk</h4><div class=row><input ty
 
 function bodyHTML(l){return bodyMap(l.map||{})+`<div class=row><label>Pain 0–10 <select data-k=pain><option value="">–</option>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${hasV(l.pain)&&l.pain==i?'selected':''}>${i}</option>`).join('')}</select></label><label>Tingling <select data-k=tingle>${['','None','Mild','Worse'].map(t=>`<option value="${t}" ${l.tingle==t?'selected':''}>${t||'–'}</option>`).join('')}</select></label></div><textarea data-k=note placeholder="Notes: numbness, weakness, how it felt" aria-label="Symptom notes">${esc(l.note||'')}</textarea><div class="mut warn" style="margin-top:8px">Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.</div>`}
 
-function actHTML(l){const a=l.act||{},R=[['Move','mv','cal','gmv'],['Exercise','ex','min','gex'],['Stand','st','hrs','gst']];
+function actHTML(l){const a=l.act||{},R=[['Move','mv','cal','gmv'],['Exercise','ex','min','gex'],...(STAND()?[['Stand','st','hrs','gst']]:[])];
  return`<div class=mut>From the Summary tab of the Fitness app${isPC()?'':', or tap Sync Apple Health at the top'}.${(a._h||[]).length?' Boxes filled from Apple Health update each time you sync; anything you type stays.':''}</div>${R.map(r=>{const g=S.set[r[3]]||1,p=Math.min(100,Math.round(num(a[r[1]])/g*100));return`<div class=row style="margin-top:10px;flex-wrap:nowrap"><b style="width:74px;flex:none">${r[0]}</b><input type=number inputmode=numeric data-a=${r[1]} value="${esc(a[r[1]]??'')}" aria-label="${r[0]}"><span class=mut style="flex:none">/ ${g} ${r[2]}</span><div class=bar data-bar=${r[1]} style="flex:1"><i style="width:${p}%"></i></div></div>`}).join('')}
  <div class=row style="margin-top:10px"><b style="width:74px">Steps</b><input type=number inputmode=numeric data-a=steps value="${esc(a.steps??'')}" aria-label="Steps" style="width:110px"><b>Distance</b><input type=number inputmode=decimal data-a=mi value="${esc(a.mi??'')}" aria-label="Step distance in miles"><span class=mut>mi</span></div>`}
 
@@ -646,7 +647,7 @@ function renderP(){
  const mk=[...new Set(G.mood.map(x=>x.d))],tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));const top=Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6);
  h+=card('Mood and energy',chart({type:'line',labels:mk.map(md),series:[{name:'Mood',data:mk.map(d=>av(G.mood.filter(x=>x.d==d).map(x=>x.v),1)),c:C1}],min:1,max:5,title:'Mood'}),'1 awful to 5 great.'+(top.length?' Most common: '+top.map(x=>esc(x[0])+' ('+x[1]+')').join(', ')+'.':''),1);
  const ak=G.act.slice(-60),P=(a,f,g)=>Math.round(num(a[f])/(S.set[g]||1)*100);
- h+=card('Steps and activity rings',chart({type:'bar',labels:ak.map(a=>md(a.d)),series:[{name:'Steps',data:ak.map(a=>num(a.steps)||null),c:C1}],title:'Steps'})+(ak.length?chart({type:'line',labels:ak.map(a=>md(a.d)),series:[{name:'Move %',data:ak.map(a=>P(a,'mv','gmv')),c:C3},{name:'Exercise %',data:ak.map(a=>P(a,'ex','gex')),c:C1},{name:'Stand %',data:ak.map(a=>P(a,'st','gst')),c:C2}],title:'Percent of ring goals'}):''),'From Apple Fitness. Second chart: percent of your Move, Exercise and Stand goals.',1);
+ h+=card('Steps and activity rings',chart({type:'bar',labels:ak.map(a=>md(a.d)),series:[{name:'Steps',data:ak.map(a=>num(a.steps)||null),c:C1}],title:'Steps'})+(ak.length?chart({type:'line',labels:ak.map(a=>md(a.d)),series:[{name:'Move %',data:ak.map(a=>P(a,'mv','gmv')),c:C3},{name:'Exercise %',data:ak.map(a=>P(a,'ex','gex')),c:C1},...(STAND()?[{name:'Stand %',data:ak.map(a=>P(a,'st','gst')),c:C2}]:[])],title:'Percent of ring goals'}):''),'From Apple Fitness. Second chart: percent of your Move and Exercise goals.',1);
  const lk=Object.keys(G.loc);
  h+=card('Where I train',lk.length?chart({type:'bar',labels:lk,series:[{name:'Workouts',data:lk.map(x=>G.loc[x]),c:C1}],title:'Workouts by location'})+`<div class=mut>${lk.map(x=>`${esc(x)}: ${G.loc[x]} of ${G.ld} (${Math.round(G.loc[x]/G.ld*100)}%)`).join(' · ')}</div>`:'<div class=empty>Pick a location in the Workout section when you lift.</div>','',1);
  h+=card('Sick days',`<div class=stats style="margin:8px 0"><div class=stat><b>${G.sick.length}</b>sick days</div><div class=stat><b>${G.eps.length}</b>episodes</div><div class=stat><b>${G.ad}</b>active days</div></div>`+(G.eps.length?G.eps.slice(-8).reverse().map(e=>`<div class=hrow><b style="font-size:1rem">${fd(e.s)}${e.n>1?' to '+fd(e.e):''}</b><span class=mut>${e.n} day${e.n>1?'s':''}</span><div style="flex-basis:100%">${esc([...e.t].join(', ')||'Not specified')}${e.m.length?': '+esc(e.m.join('; ')):''}</div></div>`).join(''):'<div class=mut>None in this range.</div>'),'',1);
@@ -694,7 +695,7 @@ function gauge(){
 function rings(){
  const t=today(),ks=Object.keys(S.logs).filter(k=>k>=addD(t,-6)&&k<=t&&S.logs[k].act&&Object.values(S.logs[k].act).some(hasV));
  const pc=(f,g)=>ks.length?Math.round(av(ks.map(k=>num(S.logs[k].act[f])/(S.set[g]||1)*100))):0;
- const R=[['Move',pc('mv','gmv'),'#fa114f'],['Exercise',pc('ex','gex'),'#7fd400'],['Stand',pc('st','gst'),'#00c7d9']];
+ const R=[['Move',pc('mv','gmv'),'#fa114f'],['Exercise',pc('ex','gex'),'#7fd400'],...(STAND()?[['Stand',pc('st','gst'),'#00c7d9']]:[])];
  let g='';R.forEach(([n,v,c],i)=>{const r=78-i*21,C=2*Math.PI*r,f=Math.min(v,100)/100*C;
   g+=`<circle cx=90 cy=90 r=${r} style="fill:none;stroke:${c};stroke-opacity:.18;stroke-width:17"/><circle cx=90 cy=90 r=${r} transform="rotate(-90 90 90)" style="fill:none;stroke:${c};stroke-width:17;stroke-linecap:round;stroke-dasharray:${f.toFixed(1)} ${C.toFixed(1)}"/>`;
   if(v>100){const f2=(Math.min(v,200)-100)/100*C;g+=`<circle cx=90 cy=90 r=${r} transform="rotate(-90 90 90)" style="fill:none;stroke:${c};stroke-width:17;stroke-linecap:round;filter:brightness(.8);stroke-dasharray:${f2.toFixed(1)} ${C.toFixed(1)}"/>`}});
@@ -830,7 +831,7 @@ function renderS(){
  <div class=card><h3>Workout</h3><div class=row style="margin-top:8px"><label>Weight step <select data-s=step>${[1,2.5,5,10].map(v=>`<option ${S.set.step==v?'selected':''}>${v}</option>`).join('')}</select></label><label>Default rest <select data-s=rest>${[30,45,60,90,120,180].map(v=>`<option value=${v} ${(S.rest||90)==v?'selected':''}>${f2(v)}</option>`).join('')}</select></label><label>Walk goal <input type=number inputmode=numeric data-s=goal value="${esc(S.goal)}" style="width:76px"> min/week</label></div>
  <label class=ck style="margin-top:10px"><input type=checkbox data-s=awake ${S.set.awake?'checked':''}>Keep the screen on while the log is open (where the browser allows it)</label><label class=ck><input type=checkbox data-s=sound ${S.set.sound?'checked':''}>Timer sound</label><label class=ck><input type=checkbox data-s=vib ${S.set.vib?'checked':''}>Timer vibration</label><label class=ck style="align-items:center">Name on reports <input type=text data-s=name value="${esc(S.set.name)}" style="width:160px"></label></div>
  ${healthSetupHTML()}
- <div class=card><h3>Apple Fitness goals</h3><div class=mut>Match your ring goals so the bars line up with your Watch.</div><div class=row style="margin-top:8px"><label>Move <input type=number inputmode=numeric data-s=gmv value="${esc(S.set.gmv)}"> cal</label><label>Exercise <input type=number inputmode=numeric data-s=gex value="${esc(S.set.gex)}"> min</label><label>Stand <input type=number inputmode=numeric data-s=gst value="${esc(S.set.gst)}"> hrs</label></div></div>
+ <div class=card><h3>Apple Fitness goals</h3><div class=mut>Match your ring goals so the bars line up with your Watch.</div><div class=row style="margin-top:8px"><label>Move <input type=number inputmode=numeric data-s=gmv value="${esc(S.set.gmv)}"> cal</label><label>Exercise <input type=number inputmode=numeric data-s=gex value="${esc(S.set.gex)}"> min</label>${STAND()?`<label>Stand <input type=number inputmode=numeric data-s=gst value="${esc(S.set.gst)}"> hrs</label>`:''}</div></div>
  <div class=card><h3>Medicines and supplements</h3><div class=mut>These show as a daily checklist in the morning check-in. They’re saved only in this browser.</div>${S.meds.map((x,i)=>`<div class=hrow><b style="font-size:1.05rem">${esc(x)}</b><button class="x sp" data-mrm=${i}>Remove</button></div>`).join('')}<div class=row style="margin-top:10px"><input type=text id=ml placeholder="Name, like Vitamin D" style="flex:1" aria-label="New medicine or supplement"><button class=btn id=mla>Add</button></div></div>
  <div class=card><h3>Training locations</h3>${S.locs.map((x,i)=>`<div class=hrow><b style="font-size:1.05rem">${esc(x)}</b><button class="x sp" data-ld=${i}>Remove</button></div>`).join('')}<div class=row style="margin-top:10px"><input type=text id=nl placeholder="New location" style="flex:1" aria-label="New location"><button class=btn id=nla>Add</button></div></div>
  <div class=card><h3>Exercise plan</h3><div class=mut>Add, delete and reorder lifts in the Workout section of Today. Or load a starter plan: this replaces the list of lifts, not your logged history.</div><div class=row style="margin-top:8px"><button class="btn alt" data-plan=1>Phase 1 plan</button><button class="btn alt" data-plan=2>Phase 2 plan</button></div></div>
@@ -885,7 +886,7 @@ function repSpec(from){
  const tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));H('Mood and energy');
  if(G.mood.length){P(`Average ${av(G.mood.map(m=>m.v),1)} out of 5 over ${G.mood.length} check-ins. `+Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]+' ('+x[1]+')').join(', '));Tb(['Date','Time','Mood','Tags and notes'],G.mood.slice(-15).map(m=>[fd(m.d),m.t,m.v+'/5',(m.g||[]).join(', ')+(m.n?': '+m.n:'')]))}else P('No check-ins in this range.');
  H('Daily activity (Apple Fitness)');
- if(G.act.length)Tb(['Date','Steps','Miles','Move','Exercise','Stand'],G.act.slice(-21).map(a=>[fd(a.d),a.steps??'',a.mi??'',a.mv??'',a.ex??'',a.st??'']));else P('No activity in this range.');
+ if(G.act.length)Tb(['Date','Steps','Miles','Move','Exercise',...(STAND()?['Stand']:[])],G.act.slice(-21).map(a=>[fd(a.d),a.steps??'',a.mi??'',a.mv??'',a.ex??'',...(STAND()?[a.st??'']:[])]));else P('No activity in this range.');
  const lk=Object.keys(G.loc);H('Where I trained');
  if(lk.length)Tb(['Location','Workouts','Share'],lk.map(x=>[x,G.loc[x],Math.round(G.loc[x]/G.ld*100)+'%']));else P('No workouts in this range.');
  H('Sick days');
@@ -904,7 +905,7 @@ function sheetSpec(){
   B.push({t:'line',s:'Location: '+S.locs.map(x=>'[ ] '+x).join('   ')+'     Sick [ ]'});
   B.push({t:'line',s:'Walk ______ min  ______ mi    Stretch [ ]15 [ ]30 [ ]45 [ ]60    Pain ____/10    Tingling [ ]None [ ]Mild [ ]Worse'});
   B.push({t:'line',s:'Where (circle): Low back   L / R buttock   L / R thigh   L / R calf   L / R foot'});
-  B.push({t:'line',s:'Steps ________   Move ______  Exercise ______  Stand ______'});
+  B.push({t:'line',s:'Steps ________   Move ______  Exercise ______'+(STAND()?'  Stand ______':'')});
   B.push({t:'notes'})}
  return B}
 function specHTML(B){return B.map(b=>{
@@ -996,12 +997,12 @@ function checkHealthHash(){
  if(!/^\s*tl1\b/.test(raw)&&!/steps=|mv=|rhr=/.test(raw)){banner('<span>That link didn’t include Apple Health numbers. Check the Shortcut’s Text step.</span><button class="btn sm" id=updx>OK</button>');return}
  const r=healthImport(raw);tab='t';cd=r.ds;render();
  const a=(S.logs[r.ds]||{}).act||{};
- const sum=[hasV(a.steps)?num(a.steps).toLocaleString()+' steps':'',hasV(a.mv)?a.mv+' Move cal':'',hasV(a.ex)?a.ex+' exercise min':'',hasV(a.st)?a.st+' stand hrs':''].filter(Boolean).join(' · ');
+ const sum=[hasV(a.steps)?num(a.steps).toLocaleString()+' steps':'',hasV(a.mv)?a.mv+' Move cal':'',hasV(a.ex)?a.ex+' exercise min':'',(hasV(a.st)&&(a._h||[]).includes('st'))?a.st+' stand hrs':''].filter(Boolean).join(' · ');
  banner(`<span>Apple Health updated${r.done.length?'':' nothing new'}${sum?': '+esc(sum):''}.${r.kept.length?' Kept what you typed for '+esc(r.kept.join(', '))+'.':''}${G.on&&!gsValid()?' Tap Sync to send it to your other devices.':''}</span>${G.on&&!gsValid()?'<button class="btn sm" id=gss>Sync</button>':''}<button class="btn sm" id=updx>OK</button>`)}
 window.addEventListener('hashchange',checkHealthHash);
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&(t.id=='updx'||(t.id=='gss'&&t.closest('#upd'))))setTimeout(()=>banner(''),t.id=='gss'?1500:0)});
 function healthBtn(){return isPC()?'':`<a class="btn alt hsync" href="${SC_URL}">Sync Apple Health</a>`}
-function healthSetupHTML(){return`<div class=card><h3>Apple Health</h3><div class=mut>On your iPhone, the <b>Sync Apple Health</b> button (phone view, Today tab) runs a Shortcut that copies today’s steps, distance, Move, Exercise, Stand and resting heart rate from Health into the log. Running it again just updates the same boxes, so nothing is added twice, and numbers you typed yourself are never replaced.</div>
+function healthSetupHTML(){return`<div class=card><h3>Apple Health</h3><div class=mut>On your iPhone, the <b>Sync Apple Health</b> button (phone view, Today tab) runs a Shortcut that copies today’s steps, distance, Move, Exercise and resting heart rate from Health into the log. Running it again just updates the same boxes, so nothing is added twice, and numbers you typed yourself are never replaced.</div>
  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Set up or extend the Shortcut</summary>
  <p class=mut style="margin:8px 0">The Shortcut is a chain of blocks: one <b>Find Health Samples</b> block per number, then a <b>Text</b> block listing them, then <b>URL Encode</b>, a second <b>Text</b> with the address, and <b>Open</b>. The Find blocks must sit above the first Text block.</p>
  <h4 style="margin:10px 0 4px">Start (steps only)</h4><ol class=steps>
@@ -1015,7 +1016,6 @@ function healthSetupHTML(){return`<div class=card><h3>Apple Health</h3><div clas
  <table class=sct><tr><th>Type in the Find block</th><th>Unit</th><th>Name the bubble</th><th>Line in the first Text</th></tr>
  <tr><td>Active Energy</td><td>Cal (kcal)</td><td>Move</td><td><code>mv=</code></td></tr>
  <tr><td>Exercise Minutes</td><td>min</td><td>Exercise</td><td><code>ex=</code></td></tr>
- <tr><td>Stand Hours (skip if missing)</td><td>count</td><td>Stand</td><td><code>st=</code></td></tr>
  <tr><td>Walking + Running Distance</td><td>mi</td><td>Distance</td><td><code>mi=</code></td></tr>
  <tr><td>Resting Heart Rate</td><td>count/min</td><td>RHR</td><td><code>rhr=</code></td></tr></table>
  <ol class=steps>
@@ -1029,7 +1029,6 @@ function healthSetupHTML(){return`<div class=card><h3>Apple Health</h3><div clas
 steps=Steps
 mv=Move
 ex=Exercise
-st=Stand
 mi=Distance
 rhr=RHR</pre>
  <div class=mut>The Shortcut opens the log in Safari. If you use the Home Screen icon, Google sync keeps both the same.</div></details>
