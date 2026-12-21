@@ -1013,6 +1013,8 @@ function healthImport(raw){
  put('mv',mv!=null?Math.round(mv):null,'Move');
  put('ex',hNum(L.ex)!=null?Math.round(hNum(L.ex)):null,'Exercise');
  put('st',hNum(L.st)!=null?Math.round(hNum(L.st)):null,'Stand');
+ /* Health sent the line with no number (nothing recorded yet today): clear an old number that came from Health */
+ [['steps','steps'],['mi','distance'],['mv','Move'],['ex','Exercise'],['st','Stand']].forEach(([k,lab])=>{if(k in L&&hNum(L[k])==null&&from.has(k)&&hasV(a[k])){delete a[k];from.delete(k);done.push(lab+' cleared')}});
  a._h=[...from];
  [['hrhi','hrh'],['hrlo','hrl']].forEach(([k,f])=>{const v=hNum(L[k]);if(v!=null&&!hasV(l[f])){l[f]=String(Math.round(v));done.push(k=='hrhi'?'high heart rate':'low heart rate')}});
  const r=hNum(L.rhr);

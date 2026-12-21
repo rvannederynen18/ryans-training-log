@@ -1452,6 +1452,8 @@ function healthImport(raw){
  put('mv',mv!=null?Math.round(mv):null,'Move');
  put('ex',hNum(L.ex)!=null?Math.round(hNum(L.ex)):null,'Exercise');
  put('st',hNum(L.st)!=null?Math.round(hNum(L.st)):null,'Stand');
+ /* Health sent the line with no number (nothing recorded yet today): clear an old number that came from Health */
+ [['steps','steps'],['mi','distance'],['mv','Move'],['ex','Exercise'],['st','Stand']].forEach(([k,lab])=>{if(k in L&&hNum(L[k])==null&&from.has(k)&&hasV(a[k])){delete a[k];from.delete(k);done.push(lab+' cleared')}});
  a._h=[...from];
  [['hrhi','hrh'],['hrlo','hrl']].forEach(([k,f])=>{const v=hNum(L[k]);if(v!=null&&!hasV(l[f])){l[f]=String(Math.round(v));done.push(k=='hrhi'?'high heart rate':'low heart rate')}});
  const r=hNum(L.rhr);
@@ -1656,7 +1658,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.21.1228',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.21.1310',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
