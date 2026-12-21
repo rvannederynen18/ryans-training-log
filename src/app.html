@@ -177,6 +177,20 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .mc small{position:absolute;top:1px;left:4px;font-size:.6rem;color:var(--mut)}
 </style>
 <style>.phone .vb{height:36px;padding:0 8px;font-size:.78rem}.pc #upd{max-width:1320px}</style>
+<style>
+.chip.sm{min-height:36px;padding:3px 11px;font-size:.88rem}
+.note{flex-basis:100%;font-size:.88rem;color:var(--mut);margin-top:-2px}
+.sth.side,.set.side{grid-template-columns:18px repeat(3,minmax(0,1fr)) 44px}
+.set.side .stp button{width:28px}.set.side .stp input[type=number]{font-size:1.02rem}
+.set.side .ok{width:44px}
+.bmap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start;margin-top:6px}
+.phone .bmap{grid-template-columns:120px minmax(0,1fr)}
+.body{width:100%;height:auto;display:block}
+.body .bo{fill:var(--in);stroke:var(--bd)}
+.body .br{fill:var(--in);stroke:var(--mut);stroke-width:1}
+.body .bi{cursor:pointer}.body .bi:hover{stroke:var(--ink);stroke-width:2}
+.body .tk{fill:var(--mut);font:11px Barlow,sans-serif}
+</style>
 <!--@VENDOR@-->
 <script>
 {
@@ -205,6 +219,12 @@ const PRE=['Before workout','Before walk'],POST=['After workout','After walk'];
 const FACES=[['😣','Awful'],['🙁','Bad'],['😐','Okay'],['🙂','Good'],['😄','Great']];
 const MTAGS=['Energetic','Sluggish','Tired','Sore','Stiff','Strong','Focused','Foggy','Calm','Stressed','Motivated','Achy'];
 const MCTX=['Morning','Midday','Evening','Before workout','After workout'];
+const RTAG=['Anxious','Stressed','Sleepy','Just woke up','After coffee','After stairs','After a meal','In pain','Sick','Relaxed'];
+const SLQ=['Poor','Fair','OK','Good','Great'];
+const REG=[['lb','Low back'],['lbt','Left buttock'],['rbt','Right buttock'],['lth','Left thigh'],['rth','Right thigh'],['lca','Left calf'],['rca','Right calf'],['lft','Left foot'],['rft','Right foot']];
+const SYM={p:['Pain','var(--red)'],t:['Tingling or numb','var(--amb)'],b:['Both','#8b5cf6']};
+const noteTxt=x=>[(x.g||[]).join(', '),x.n].filter(Boolean).join(': ');
+const isSide=e=>/\/\s*(leg|side)/i.test((e&&e.t)||'');
 const BPC=['Morning','Midday','Evening','Before workout','After workout','Bedtime'];
 const ILL=['Cold','Flu','COVID','Stomach bug','Fever','Sinus or allergies','Migraine','Other'];
 const ACC=[['Blue','#2f8cff'],['Teal','#14b8a6'],['Green','#22c55e'],['Orange','#ff7a2f'],['Red','#e5484d'],['Purple','#8b5cf6']];
@@ -266,7 +286,7 @@ function norm(){
  S.body=S.body.filter(b=>b&&b.d);
  if(!S.nut||typeof S.nut!='object')S.nut={};
  if(!S.plan)S.plan=seed(P1);D.forEach(d=>S.plan[d]=Array.isArray(S.plan[d])?S.plan[d]:[]);
- S.tips=S.tips||{};S.locs=Array.isArray(S.locs)?S.locs:['Home','Work gym','Clubhouse'];
+ S.tips=S.tips||{};S.meds=Array.isArray(S.meds)?S.meds:[];S.locs=Array.isArray(S.locs)?S.locs:['Home','Work gym','Clubhouse'];
  S.set=Object.assign({theme:'auto',acc:'#2f8cff',size:100,step:5,sound:true,vib:true,awake:true,name:'Ryan',gmv:500,gex:45,gst:8,col:{}},S.set||{});
  if(!S.set.col||typeof S.set.col!='object')S.set.col={};
  if(!hasV(S.goal))S.goal=70;
@@ -274,7 +294,7 @@ function norm(){
 norm();
 
 /* ---------- account sync: one settings document plus one document per month ---------- */
-const CFG=['plan','lbs','age','goal','rest','tips','locs','set'];
+const CFG=['plan','lbs','age','goal','rest','tips','locs','set','meds'];
 function parts(){
  const p={cfg:{}};CFG.forEach(k=>{if(S[k]!==undefined)p.cfg[k]=S[k]});
  const m=ym=>p['m-'+ym]||(p['m-'+ym]={logs:{},nut:{},body:[]});
@@ -329,7 +349,7 @@ function connect(){setSync('local')}
 
 /* ---------- view state ---------- */
 let tab='t',cd=today(),exSel='',nd=today(),rg=8,pw=mon(today()),rrg=0;
-let hrc='Morning',mv=0,mt=[],mc='Morning',bpc='Morning';
+let hrc='Morning',mv=0,mt=[],mc='Morning',bpc='Morning',hrt=[],bpt=[];
 const OPEN={};
 const dl=()=>S.logs[cd]||(S.logs[cd]={});
 const dayName=s=>D[pd(s).getDay()];
@@ -359,13 +379,13 @@ function chart(o){
   if(bar){s.data.forEach((v,i)=>{if(v==null||isNaN(v)||v==0)return;const x0=x(i)-k*bw/2+j*bw,y0=y(Math.max(v,lo));g+=`<rect x=${x0.toFixed(1)} y=${Math.min(y0,y(0)).toFixed(1)} width=${(bw-1).toFixed(1)} height=${Math.abs(y(0)-y0).toFixed(1)} rx=2 style="fill:${c}"/>`})}
   else{let d='',pen=false;s.data.forEach((v,i)=>{if(v==null||isNaN(v)){if(!o.span)pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true});
    g+=`<path d="${d}" style="fill:none;stroke:${c};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round${s.dash?';stroke-dasharray:6 5':''}"/>`;
-   if(n<=45)s.data.forEach((v,i)=>{if(v!=null&&!isNaN(v))g+=`<circle cx=${x(i).toFixed(1)} cy=${y(v).toFixed(1)} r=3.2 style="fill:${c}"/>`})}});
+   if(n<=45||s.tips)s.data.forEach((v,i)=>{if(v!=null&&!isNaN(v)){const tp=s.tips&&s.tips[i];g+=`<circle cx=${x(i).toFixed(1)} cy=${y(v).toFixed(1)} r=${tp?5:3.2} style="fill:${c}${tp?';stroke:var(--card);stroke-width:1.5':''}">${tp?`<title>${esc(tp)}</title>`:''}</circle>`}})}});
  if(o.band)g=`<rect x=${pl} width=${iw} y=${y(o.band[1]).toFixed(1)} height=${(y(o.band[0])-y(o.band[1])).toFixed(1)} style="fill:${o.band[2]};opacity:.12"/>`+g;
  if(ser.length>1||o.legend){let lx=pl;ser.forEach(s=>{g+=`<rect x=${lx} y=6 width=12 height=12 rx=2 style="fill:${s.c}" /><text class=lg x=${lx+17} y=16>${esc(s.name)}</text>`;lx+=26+s.name.length*7.2})}
  return`<svg class=ch viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.title||'Chart')}">${g}</svg>`}
 const isPC=()=>{const v=(S.set||{}).view||'auto';return v=='pc'||(v=='auto'&&innerWidth>=900)};
 function chartW(){const a=$('#app');if(!a)return 600;const w=a.clientWidth-(isPC()?48:0);return (isPC()&&(tab=='p')?w/2-16:w)-30}
-let ALLP=false,PREV=false;
+let ALLP=false,PREV=false,sxSel='';
 const C1='var(--ac)',C2='var(--mut)',C3='var(--red)',C4='var(--amb)';
 
 /* ---------- TODAY: laid out in the order of the day ---------- */
@@ -373,16 +393,17 @@ function stat(l,ds){
  const ex=S.plan[dayName(ds)]||[],E=l.ex||{};
  const done=ex.filter(e=>E[e.id]&&(E[e.id].s||[]).some(s=>s&&num(s[1]))).length;
  const bw=S.body.find(b=>b.d==ds),hr=l.hr||[],bp=l.bp||[],mo=l.mood||[];
- const ci=hr.length+bp.length+mo.length+(bw?1:0);
+ const sl=l.sleep||{},mdn=Object.values(l.meds||{}).filter(Boolean).length;
+ const ci=hr.length+bp.length+mo.length+(bw?1:0)+(hasV(sl.h)||sl.q?1:0)+mdn;
  const am=hr.find(x=>x.c=='Morning');
  const a=l.act||{};
  return{ex,done,bw,ci,am,
-  ciTxt:ci?[am?'HR '+am.b:hr.length?'HR '+hr[0].b:'',bp.length?'BP '+bp[bp.length-1].s+'/'+bp[bp.length-1].d:'',mo.length?FACES[mo[mo.length-1].v-1][0]:'',bw?bw.v+' lb':''].filter(Boolean).join(' · '):'Heart rate, blood pressure, mood, weight',
+  ciTxt:ci?[hasV(sl.h)?'Sleep '+sl.h+'h':'',am?'HR '+am.b:hr.length?'HR '+hr[0].b:'',bp.length?'BP '+bp[bp.length-1].s+'/'+bp[bp.length-1].d:'',mo.length?FACES[mo[mo.length-1].v-1][0]:'',bw?bw.v+' lb':''].filter(Boolean).join(' · '):'Sleep, weight, heart rate, blood pressure, mood',
   woTxt:ex.length?done+' of '+ex.length+' lifts'+(l.loc?' · '+l.loc:''):'Rest day: no lifts planned',
   walk:num(l.walk),st:(l.st||0)*15,
   wsTxt:(num(l.walk)||(l.st||0))?(num(l.walk)?num(l.walk)+' min walk'+(l.walkmi?' ('+l.walkmi+' mi)':''):'No walk yet')+' · '+((l.st||0)*15)+' min stretch':'Walk and 15-minute stretch blocks',
-  bodyOk:hasV(l.pain)||!!l.tingle,
-  bodyTxt:hasV(l.pain)||l.tingle?['Pain '+(hasV(l.pain)?l.pain+'/10':'–'),l.tingle?'tingling '+l.tingle.toLowerCase():''].filter(Boolean).join(' · '):'Pain, tingling and notes',
+  bodyOk:hasV(l.pain)||!!l.tingle||Object.keys(l.map||{}).length>0,
+  bodyTxt:hasV(l.pain)||l.tingle?['Pain '+(hasV(l.pain)?l.pain+'/10':'–'),l.tingle?'tingling '+l.tingle.toLowerCase():'',Object.keys(l.map||{}).length?Object.keys(l.map).length+' area'+(Object.keys(l.map).length>1?'s':'')+' marked':''].filter(Boolean).join(' · '):'Pain, tingling and notes',
   actOk:hasV(a.mv)||hasV(a.ex)||hasV(a.steps),
   actTxt:hasV(a.mv)||hasV(a.ex)||hasV(a.steps)?[hasV(a.steps)?num(a.steps).toLocaleString()+' steps':'',hasV(a.ex)?a.ex+' exercise min':'',hasV(a.mv)?a.mv+' cal':''].filter(Boolean).join(' · '):'Copy from the Fitness app at the end of the day'}}
 function tilesHTML(l){const s=stat(l,cd);
@@ -406,18 +427,26 @@ function renderT(){
  h+=isPC()?`<div class=tcols><div>${sCI}${sBD}${sAC}${sSK}</div><div>${sWO}${sWS}</div></div>`:sCI+sWO+sWS+sBD+sAC+sSK;
  $('#app').innerHTML=h}
 
-function checkinHTML(l){const bw=S.body.find(b=>b.d==cd),prev=[...S.body].filter(b=>b.d<cd).sort((a,b)=>a.d<b.d?-1:1).pop();
+function checkinHTML(l){return sleepHTML(l)+checkin2(l)}
+function checkin2(l){const bw=S.body.find(b=>b.d==cd),prev=[...S.body].filter(b=>b.d<cd).sort((a,b)=>a.d<b.d?-1:1).pop();
  return`<div class=sub><h4>Body weight</h4><div class=row>${bw?`<b class=o style="font-size:1.5rem">${bw.v} lb</b>${prev?`<span class=mut>${bw.v-prev.v>0?'+':''}${Math.round((bw.v-prev.v)*10)/10} since ${md(prev.d)}</span>`:''}<button class="x sp" data-wdel=1>Remove</button>`:`<input type=number inputmode=decimal id=wv placeholder=lb aria-label="Body weight in pounds"><button class="btn sm" id=wadd>Save weight</button>${prev?`<span class=mut>Last: ${prev.v} lb on ${md(prev.d)}</span>`:''}`}</div></div>`
- +hrHTML(l)+bpHTML(l)+moodHTML(l)}
+ +hrHTML(l)+bpHTML(l)+moodHTML(l)+medsHTML(l)}
+const tagRow=(sel,attr)=>`<div class=chips>${RTAG.map(x=>`<button class="chip sm ${sel.includes(x)?'on':''}" data-${attr}="${x}">${x}</button>`).join('')}</div>`;
+function sleepHTML(l){const s=l.sleep||{};
+ return`<div class=sub><h4>Sleep last night</h4><div class=row><div class=stp style="width:190px;flex:none"><button data-slp=-0.5 aria-label="Less sleep">−</button><input type=number inputmode=decimal step=0.5 id=slh value="${esc(s.h??'')}" placeholder=hours aria-label="Hours slept"><button data-slp=0.5 aria-label="More sleep">+</button></div><span class=mut>hours</span></div><div class=chips>${SLQ.map((q,i)=>`<button class="chip ${s.q==i+1?'on':''}" data-slq=${i+1}>${q}</button>`).join('')}</div></div>`}
+function medsHTML(l){const m=l.meds||{};
+ return`<div class=sub><h4>Medicines and supplements</h4>${S.meds.length?S.meds.map(x=>`<label class=ck><input type=checkbox data-med="${esc(x)}" ${m[x]?'checked':''}>${esc(x)}</label>`).join(''):'<div class=mut>Add the ones you take under Setup, then tick them off here each day.</div>'}</div>`}
 
 function hrHTML(l){const a=l.hr||[];
- return`<div class=sub><h4>Heart rate</h4><div class=mut>From your Apple Watch or a manual check. A reading at the same time each morning gives the cleanest trend.</div>${a.map((x,i)=>`<div class=hrow><b>${esc(x.b)}</b><span class=mut>bpm</span><span>${esc(x.c)}</span><span class=mut>${esc(x.t)}</span><button class="x sp" data-hd=${i}>Delete</button></div>`).join('')}
+ return`<div class=sub><h4>Heart rate</h4><div class=mut>From your Apple Watch or a manual check. A reading at the same time each morning gives the cleanest trend.</div>${a.map((x,i)=>`<div class=hrow><b>${esc(x.b)}</b><span class=mut>bpm</span><span>${esc(x.c)}</span><span class=mut>${esc(x.t)}</span><button class="x sp" data-hd=${i}>Delete</button>${noteTxt(x)?`<div class=note>${esc(noteTxt(x))}</div>`:''}</div>`).join('')}
  ${ctxPick('hcs',HRC,hrc,'hc')}
+ <div class=mut style="margin-top:10px">Why might it be high or low? Optional.</div>${tagRow(hrt,'rt')}<input type=text id=hn placeholder="Note, like: just carried groceries upstairs" aria-label="Heart rate note" style="width:100%;margin-top:8px">
  <div class=row style="margin-top:10px"><input type=number inputmode=numeric id=hb placeholder=bpm aria-label="Heart rate in beats per minute"><input type=time id=ht value="${nowT()}" aria-label="Time"><button class=btn id=hadd>Add</button></div></div>`}
 
 function bpHTML(l){const a=l.bp||[];
- return`<div class=sub><h4>Blood pressure</h4><div class=mut>From your Omron cuff. Sit quietly for a few minutes first.</div>${a.map((x,i)=>`<div class=hrow><b>${esc(x.s)}/${esc(x.d)}</b><span class=mut>mmHg</span>${x.p?`<span>pulse ${esc(x.p)}</span>`:''}<span>${esc(x.c)}</span><span class=mut>${esc(x.t)}</span><button class="x sp" data-bpd=${i}>Delete</button></div>`).join('')}
+ return`<div class=sub><h4>Blood pressure</h4><div class=mut>From your Omron cuff. Sit quietly for a few minutes first.</div>${a.map((x,i)=>`<div class=hrow><b>${esc(x.s)}/${esc(x.d)}</b><span class=mut>mmHg</span>${x.p?`<span>pulse ${esc(x.p)}</span>`:''}<span>${esc(x.c)}</span><span class=mut>${esc(x.t)}</span><button class="x sp" data-bpd=${i}>Delete</button>${noteTxt(x)?`<div class=note>${esc(noteTxt(x))}</div>`:''}</div>`).join('')}
  ${ctxPick('bcs',BPC,bpc,'bc')}
+ <div class=mut style="margin-top:10px">Anything that might affect it? Optional.</div>${tagRow(bpt,'bt')}<input type=text id=bpn placeholder="Note, like: right after coffee" aria-label="Blood pressure note" style="width:100%;margin-top:8px">
  <div class=row style="margin-top:10px"><input type=number inputmode=numeric id=bsy placeholder=SYS aria-label="Systolic"><span>/</span><input type=number inputmode=numeric id=bdi placeholder=DIA aria-label="Diastolic"><input type=number inputmode=numeric id=bpl placeholder=pulse aria-label="Pulse"><input type=time id=bt2 value="${nowT()}" aria-label="Time"></div>
  <label class=ck style="border:0;align-items:center"><input type=checkbox id=bph checked>Also add the pulse to heart rate</label><button class=btn id=badd2>Add reading</button><span class=mut id=bperr style="margin-left:10px"></span></div>`}
 
@@ -431,16 +460,18 @@ function moodHTML(l){const a=l.mood||[];
 function ctxPick(id,list,cur,attr){return isPC()?`<div class=chips>${list.map(c=>`<button class="chip ${cur==c?'on':''}" data-${attr}="${c}">${c}</button>`).join('')}</div>`
  :`<label class=row style="margin-top:8px;gap:8px;flex-wrap:nowrap"><span class=mut>When</span><select id=${id} style="flex:1">${list.map(c=>`<option ${cur==c?'selected':''}>${c}</option>`).join('')}</select></label>`}
 let KEYS=[];
-function lastFor(name){for(const k of KEYS){if(k>=cd)continue;const E=S.logs[k].ex;if(!E)continue;for(const o of Object.values(E)){if(o.n!=name)continue;const s=(o.s||[]).filter(x=>x&&num(x[1]));if(s.length)return{d:k,s}}}return null}
+function lastFor(name){for(const k of KEYS){if(k>=cd)continue;const E=S.logs[k].ex;if(!E)continue;for(const o of Object.values(E)){if(o.n!=name)continue;const s=(o.s||[]).filter(x=>x&&(num(x[1])||num(x[3])||num(x[4])));if(s.length)return{d:k,s}}}return null}
 function workoutHTML(l){
  const d=dayName(cd),ex=S.plan[d]||[],E=l.ex||{};KEYS=Object.keys(S.logs).sort().reverse();
  let h=`<div class=sub><h4>Where are you training?</h4><div class=chips>${S.locs.map(x=>`<button class="chip ${l.loc==x?'on':''}" data-loc="${esc(x)}">${esc(x)}</button>`).join('')}</div>${l.loc&&!S.locs.includes(l.loc)?`<div class=mut style="margin-top:6px">Logged at: ${esc(l.loc)}</div>`:''}</div>`;
  if(!ex.length)h+=`<div class=empty>No lifts planned for ${d}. Add one below, or just log a walk and stretching.</div>`;
- ex.forEach((e,ei)=>{const s=(E[e.id]&&E[e.id].s)||[],n=Math.max(3,s.length),lf=lastFor(e.n),top=lf?lf.s.reduce((a,x)=>num(x[0])>num(a[0])?x:a,lf.s[0]):null;
+ ex.forEach((e,ei)=>{const s=(E[e.id]&&E[e.id].s)||[],n=Math.max(3,s.length),lf=lastFor(e.n),top=lf?lf.s.reduce((a,x)=>num(x[0])>num(a[0])?x:a,lf.s[0]):null,sd=isSide(e);
   h+=`<div class=ex><div class=row style="flex-wrap:nowrap"><button class=nm data-tip=${e.id} aria-expanded="${!!OPEN[e.id]}">${esc(e.n)}<span>${OPEN[e.id]?'▴ Hide tips':'▾ Tips and demo videos'}</span></button>${ei?`<button class=x data-mvup=${e.id} aria-label="Move up">↑</button>`:''}<button class=x data-del=${e.id}>Delete</button></div>
-  <div class=last>Target <b>${esc(e.t||'–')}</b>${top?` · Last time (${md(lf.d)}): <b>${top[0]?esc(top[0])+' lb × ':''}${esc(top[1])}</b>${lf.s.length>1?' × '+lf.s.length+' sets':''}`:''}</div>${tipHTML(e)}
-  <div class=sth><span>#</span><span>Weight (lb)</span><span>Reps</span><span>Done</span></div>`;
+  <div class=last>Target <b>${esc(e.t||'–')}</b>${top?` · Last time (${md(lf.d)}): <b>${top[0]?esc(top[0])+' lb × ':''}${sd&&(hasV(top[3])||hasV(top[4]))?'R '+esc(top[3]||0)+' / L '+esc(top[4]||0):esc(top[1])}</b>${lf.s.length>1?' × '+lf.s.length+' sets':''}`:''}</div>${tipHTML(e)}
+  ${sd?'<div class="sth side"><span>#</span><span>Weight (lb)</span><span>Right</span><span>Left</span><span>Done</span></div>':'<div class=sth><span>#</span><span>Weight (lb)</span><span>Reps</span><span>Done</span></div>'}`;
+  const stp=(eid,j,f,v,ph,lab,stepv,mode)=>`<div class=stp><button data-sp="${eid}|${j}|${f}|-${stepv}" aria-label="Less ${lab}">−</button><input type=number inputmode=${mode} data-e=${eid} data-j=${j} data-f=${f} value="${esc(v??'')}" placeholder="${esc(ph)}" aria-label="${lab}, set ${j+1}"><button data-sp="${eid}|${j}|${f}|${stepv}" aria-label="More ${lab}">+</button></div>`;
   for(let j=0;j<n;j++){const v=s[j]||[],ph=top?top:['',''];
+   if(sd){h+=`<div class="set side"><span>${j+1}</span>${stp(e.id,j,0,v[0],ph[0]||'lb','weight',S.set.step,'decimal')}${stp(e.id,j,3,v[3],ph[3]||'R','right side reps',1,'numeric')}${stp(e.id,j,4,v[4],ph[4]||'L','left side reps',1,'numeric')}<button class="ok ${v[2]?'on':''}" data-dn="${e.id}|${j}" aria-label="Set done, starts rest timer">✓</button></div>`;continue}
    h+=`<div class=set><span>${j+1}</span><div class=stp><button data-sp="${e.id}|${j}|0|-${S.set.step}" aria-label="Less weight">−</button><input type=number inputmode=decimal data-e=${e.id} data-j=${j} data-f=0 value="${esc(v[0]??'')}" placeholder="${esc(ph[0]||'lb')}" aria-label="Weight, set ${j+1}"><button data-sp="${e.id}|${j}|0|${S.set.step}" aria-label="More weight">+</button></div><div class=stp><button data-sp="${e.id}|${j}|1|-1" aria-label="Fewer reps">−</button><input type=number inputmode=numeric data-e=${e.id} data-j=${j} data-f=1 value="${esc(v[1]??'')}" placeholder="${esc(ph[1]||'reps')}" aria-label="Reps, set ${j+1}"><button data-sp="${e.id}|${j}|1|1" aria-label="More reps">+</button></div><button class="ok ${v[2]?'on':''}" data-dn="${e.id}|${j}" aria-label="Set done, starts rest timer">✓</button></div>`}
   h+=`<div class=row style="margin-top:8px"><button class="btn alt sm" data-as=${e.id}>+ Set</button>${s.length>3?`<button class="x" data-rms=${e.id}>Remove last set</button>`:''}</div></div>`});
  h+=`<div class=sub style="border-top:1px solid var(--bd);margin-top:12px;padding-top:12px"><h4>Add a lift to the ${d} plan</h4><div class=row><input type=text id=ane placeholder="Exercise name" aria-label="Exercise name" style="flex:2;min-width:150px"><input type=text id=ant placeholder="Target, e.g. 3 × 10" aria-label="Target" style="flex:1;min-width:110px"><button class=btn id=aadd>Add</button></div></div>`;
@@ -458,7 +489,7 @@ function tipHTML(e){if(!OPEN[e.id])return'';const T=TIPS[e.n.toLowerCase()],tp=S
 function walkHTML(l){return`<div class=sub><h4>Walk</h4><div class=row><input type=number inputmode=numeric data-k=walk value="${esc(l.walk||'')}" placeholder=min aria-label="Walk minutes"><span class=mut>min</span><input type=number inputmode=decimal data-k=walkmi value="${esc(l.walkmi||'')}" placeholder=mi aria-label="Walk distance in miles"><span class=mut>miles</span></div><div class=chips>${[15,20,30,45].map(v=>`<button class="chip ${l.walk==v?'on':''}" data-w=${v}>${v} min</button>`).join('')}</div></div>
  <div class=sub><h4>Stretching</h4><div class=mut>Tap a block for each 15 minutes.</div><div class=blocks>${[1,2,3,4].map(i=>`<button class="blk ${(l.st||0)>=i?'on':''}" data-st=${i} aria-label="${i*15} minutes">${i*15}</button>`).join('')}</div></div>`}
 
-function bodyHTML(l){return`<div class=row><label>Pain 0–10 <select data-k=pain><option value="">–</option>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${hasV(l.pain)&&l.pain==i?'selected':''}>${i}</option>`).join('')}</select></label><label>Tingling <select data-k=tingle>${['','None','Mild','Worse'].map(t=>`<option value="${t}" ${l.tingle==t?'selected':''}>${t||'–'}</option>`).join('')}</select></label></div><textarea data-k=note placeholder="Notes: numbness, weakness, how it felt" aria-label="Symptom notes">${esc(l.note||'')}</textarea><div class="mut warn" style="margin-top:8px">Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.</div>`}
+function bodyHTML(l){return bodyMap(l.map||{})+`<div class=row><label>Pain 0–10 <select data-k=pain><option value="">–</option>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${hasV(l.pain)&&l.pain==i?'selected':''}>${i}</option>`).join('')}</select></label><label>Tingling <select data-k=tingle>${['','None','Mild','Worse'].map(t=>`<option value="${t}" ${l.tingle==t?'selected':''}>${t||'–'}</option>`).join('')}</select></label></div><textarea data-k=note placeholder="Notes: numbness, weakness, how it felt" aria-label="Symptom notes">${esc(l.note||'')}</textarea><div class="mut warn" style="margin-top:8px">Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.</div>`}
 
 function actHTML(l){const a=l.act||{},R=[['Move','mv','cal','gmv'],['Exercise','ex','min','gex'],['Stand','st','hrs','gst']];
  return`<div class=mut>From the Summary tab of the Fitness app.</div>${R.map(r=>{const g=S.set[r[3]]||1,p=Math.min(100,Math.round(num(a[r[1]])/g*100));return`<div class=row style="margin-top:10px;flex-wrap:nowrap"><b style="width:74px;flex:none">${r[0]}</b><input type=number inputmode=numeric data-a=${r[1]} value="${esc(a[r[1]]??'')}" aria-label="${r[0]}"><span class=mut style="flex:none">/ ${g} ${r[2]}</span><div class=bar data-bar=${r[1]} style="flex:1"><i style="width:${p}%"></i></div></div>`}).join('')}
@@ -466,6 +497,17 @@ function actHTML(l){const a=l.act||{},R=[['Move','mv','cal','gmv'],['Exercise','
 
 function sickHTML(l){const s=l.sick;
  return`<div class=card ${s?'style="border-color:var(--red)"':''}><div class=row><h3 style="font-size:1.2rem">Feeling sick?</h3><button class="btn ${s?'':'alt'} sm sp" data-sick=1>${s?'Sick today ✓':'I’m sick today'}</button></div>${s?`<div class=chips>${ILL.map(x=>`<button class="chip ${(s.t||[]).includes(x)?'on':''}" data-ill="${x}">${x}</button>`).join('')}</div><input type=text data-sk=1 value="${esc(s.n||'')}" placeholder="Symptoms, temperature, how you feel" style="width:100%;margin-top:8px" aria-label="Sickness notes"><div class=mut style="margin-top:6px">Rest up. Contact your doctor if symptoms are severe or last more than a few days.</div>`:''}</div>`}
+
+function bodySVG(fill,tipf,interactive){
+ const P={lb:[70,98,60,34,6],lbt:[68,134,31,30,12],rbt:[101,134,31,30,12],lth:[70,166,27,60,10],rth:[103,166,27,60,10],lca:[72,228,23,50,9],rca:[105,228,23,50,9],lft:[64,280,31,13,6],rft:[105,280,31,13,6]};
+ let g=`<circle cx=100 cy=20 r=15 class=bo /><rect x=92 y=34 width=16 height=8 class=bo /><rect x=68 y=40 width=64 height=60 rx=14 class=bo /><rect x=48 y=44 width=18 height=76 rx=9 class=bo /><rect x=134 y=44 width=18 height=76 rx=9 class=bo />`;
+ REG.forEach(([id,name])=>{const[x,y,w,h,r]=P[id],f=fill(id);g+=`<rect ${interactive?`data-reg=${id} role=button tabindex=0 aria-label="${name}"`:''} x=${x} y=${y} width=${w} height=${h} rx=${r} class="br${interactive?' bi':''}" style="${f?'fill:'+f.c+';fill-opacity:'+(f.o??1):''}"><title>${esc(name+(tipf?tipf(id):''))}</title></rect>`});
+ return`<svg viewBox="40 0 120 298" class=body role="img" aria-label="Body, seen from behind">${g}<text x=52 y=294 class=tk>L</text><text x=143 y=294 class=tk>R</text></svg>`}
+function bodyMap(m){
+ const list=REG.filter(([id])=>m[id]).map(([id,n])=>n+': '+SYM[m[id]][0].toLowerCase());
+ return`<div class=sub><h4>Where do you feel it?</h4><div class=bmap>${bodySVG(id=>m[id]?{c:SYM[m[id]][1]}:null,id=>m[id]?' – '+SYM[m[id]][0]:'',true)}<div><div class=mut>Seen from behind, so your left is on the left. Tap an area once for pain, twice for tingling or numbness, three times for both, and once more to clear it.</div>
+ <div class=row style="gap:12px;margin-top:10px;font-size:.88rem">${Object.values(SYM).map(([n,c])=>`<span class=row style="gap:6px"><i style="width:14px;height:14px;border-radius:3px;background:${c};display:inline-block"></i>${n}</span>`).join('')}</div>
+ <div style="margin-top:10px;font-weight:600">${list.length?esc(list.join(' · ')):'Nothing marked today.'}</div></div></div></div>`}
 
 /* ---------- numbers shared by Progress and the report ---------- */
 function rangeFrom(w){const keys=Object.keys(S.logs).sort(),b=S.body.map(x=>x.d).sort();
@@ -475,8 +517,11 @@ function agg(from){
  const to=today(),wm=mon(to),wk=[],A={};
  for(let k=mon(from);k<=wm;k=addD(k,7)){wk.push(k);A[k]={l:0,v:0,w:0,s:0,days:0}}
  const keys=Object.keys(S.logs).filter(k=>k>=from&&k<=to).sort();
- const ex={},sy=[],hr=[],bp=[],mood=[],act=[],loc={},sick=[];let tv=0,tw=0,ts=0,ad=0,ld=0;
+ const ex={},sy=[],hr=[],bp=[],mood=[],act=[],loc={},sick=[],sleep=[],sides={},areas={};let tv=0,tw=0,ts=0,ad=0,ld=0;
  keys.forEach(dk=>{const l=S.logs[dk],a=A[mon(dk)];if(!a)return;let any=false,lf=false;
+  if(l.sleep&&(hasV(l.sleep.h)||l.sleep.q))sleep.push({d:dk,h:hasV(l.sleep.h)?num(l.sleep.h):null,q:l.sleep.q||null});
+  Object.entries(l.map||{}).forEach(([r,v])=>{const a=areas[r]=areas[r]||{p:0,t:0};if(v!='t')a.p++;if(v!='p')a.t++});
+  Object.values(l.ex||{}).forEach(o=>{const rr=(o.s||[]).reduce((n,s)=>n+num(s&&s[3]),0),ll=(o.s||[]).reduce((n,s)=>n+num(s&&s[4]),0);if(rr||ll)(sides[o.n]=sides[o.n]||[]).push({d:dk,r:rr,l:ll})});
   Object.values(l.ex||{}).forEach(o=>{let top=0;(o.s||[]).forEach(s=>{if(!s)return;const w=num(s[0]),r=num(s[1]);if(w&&r){a.v+=w*r;tv+=w*r;top=Math.max(top,w);lf=true}else if(r)lf=true});if(top)(ex[o.n]=ex[o.n]||[]).push({d:dk,w:top})});
   if(num(l.walk)){a.w+=num(l.walk);tw+=num(l.walk);any=true}
   if(l.st){a.s+=l.st*15;ts+=l.st*15;any=true}
@@ -491,7 +536,7 @@ function agg(from){
   if(l.sick)sick.push({d:dk,t:l.sick.t||[],n:l.sick.n||''})});
  const body=S.body.filter(b=>b.d>=from&&b.d<=to).sort((a,b)=>a.d<b.d?-1:1);
  const eps=[];sick.forEach(s=>{const e=eps[eps.length-1];if(e&&addD(e.e,1)==s.d){e.e=s.d;e.n++;s.t.forEach(x=>e.t.add(x));if(s.n)e.m.push(s.n)}else eps.push({s:s.d,e:s.d,n:1,t:new Set(s.t),m:s.n?[s.n]:[]})});
- return{from,to,wk,A,ex,sy,hr,bp,mood,act,loc,eps,sick,body,tv,tw,ts,ad,ld,nw:wk.length||1}}
+ return{from,to,wk,A,ex,sy,hr,bp,mood,act,loc,eps,sick,body,sleep,sides,areas,tv,tw,ts,ad,ld,nw:wk.length||1}}
 const win=(arr,a,b)=>arr.filter(x=>x.d>=a&&x.d<=b);
 function delta(cur,prev,goodUp,unit){if(cur==null||prev==null)return'';const d=Math.round((cur-prev)*10)/10;if(!d)return`<em>same as last week</em>`;const good=goodUp?d>0:d<0;return`<em class=${good?'up':'dn'}>${d>0?'▲ +':'▼ '}${d}${unit||''} ${isPC()?'vs prior week':'vs last wk'}</em>`}
 
@@ -526,10 +571,16 @@ function renderP(){
  h+=card('Walking and stretching',chart({type:'bar',labels:W,series:[{name:'Walk min',data:G.wk.map(k=>G.A[k].w),c:C1},{name:'Stretch min',data:G.wk.map(k=>G.A[k].s),c:C2}],title:'Walking and stretching minutes per week'}),'Minutes per week.');
  h+=card('Pain and tingling',chart({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Pain 0–10',data:G.sy.map(s=>s.p),c:C3},{name:'Tingling 0–2',data:G.sy.map(s=>s.t),c:C2,dash:1}],min:0,max:10,span:1,title:'Pain and tingling'}),'A rising line is worth telling your surgeon or PT about.');
  h+=card('Body weight',chart({type:'line',labels:G.body.map(b=>md(b.d)),series:[{name:'lb',data:G.body.map(b=>num(b.v)),c:C1}],zero:false,title:'Body weight'}),'Log it in the morning check-in.');
- const hk=[...new Set(G.hr.map(x=>x.d))],gb=(d,c)=>av(G.hr.filter(x=>x.d==d&&c.includes(x.c)).map(x=>num(x.b)));
- h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning'])),c:C1},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day.',1);
+ const sn=Object.keys(G.sides).sort();if(!sxSel||!G.sides[sxSel])sxSel=sn[0]||'';
+ if(sn.length){const a=G.sides[sxSel],z=a[a.length-1],pct=z.l?Math.round(z.r/z.l*100):null;
+  h+=card('Right vs. left',`<select id=sxs aria-label="Choose an exercise" style="margin:8px 0">${sn.map(x=>`<option ${x==sxSel?'selected':''}>${esc(x)}</option>`).join('')}</select>`+(pct!=null?`<div class=row style="gap:8px;align-items:baseline"><b class=o style="font-size:1.8rem">${pct}%</b><span class=mut>right compared with left, ${md(z.d)} (R ${z.r} / L ${z.l})</span></div>`:'')+chart({type:'line',labels:a.map(p=>md(p.d)),series:[{name:'Right',data:a.map(p=>p.r),c:C1},{name:'Left',data:a.map(p=>p.l),c:C2,dash:1}],title:'Right vs left'}),'Total reps (or seconds) on each side per session. The gap closing means the weaker side is catching up.')}
+ else h+=card('Right vs. left','<div class=empty>Lifts with “/ leg” or “/ side” in the target get separate Right and Left boxes. Log them to see this.</div>');
+ const slp=G.sleep.slice(-60);
+ h+=card('Sleep',chart({type:'bar',labels:slp.map(s=>md(s.d)),series:[{name:'Hours',data:slp.map(s=>s.h),c:C1,tips:slp.map(s=>s.q?SLQ[s.q-1]+' sleep':'')}],title:'Sleep hours'}),slp.length?`Average ${av(slp.map(s=>s.h),1)??'–'} hours`+(slp.some(s=>s.q)?`, quality ${av(slp.map(s=>s.q),1)} out of 5`:'')+'. Hover a bar for that night’s quality.':'Log it each morning in the check-in.');
+ const hk=[...new Set(G.hr.map(x=>x.d))],gb=(d,c)=>av(G.hr.filter(x=>x.d==d&&c.includes(x.c)).map(x=>num(x.b))),hn=(d,c)=>G.hr.filter(x=>x.d==d&&c.includes(x.c)&&noteTxt(x)).map(x=>`${x.t} ${x.b} bpm: ${noteTxt(x)}`).join('\n');
+ h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning'])),c:C1,tips:hk.map(d=>hn(d,['Morning']))},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day. Bigger dots have a note: hover or tap them to read it.',1);
  const bk=[...new Set(G.bp.map(x=>x.d))];
- h+=card('Blood pressure',chart({type:'line',labels:bk.map(md),series:[{name:'Systolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.s)))),c:C3},{name:'Diastolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.dia)))),c:C1}],zero:false,title:'Blood pressure'}),'mmHg, averaged per day. Your doctor can tell you your target range.',1);
+ h+=card('Blood pressure',chart({type:'line',labels:bk.map(md),series:[{name:'Systolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.s)))),c:C3,tips:bk.map(d=>G.bp.filter(x=>x.d==d&&noteTxt(x)).map(x=>`${x.t} ${x.s}/${x.dia}: ${noteTxt(x)}`).join('\n'))},{name:'Diastolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.dia)))),c:C1}],zero:false,title:'Blood pressure'}),'mmHg, averaged per day. Your doctor can tell you your target range.',1);
  const mk=[...new Set(G.mood.map(x=>x.d))],tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));const top=Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6);
  h+=card('Mood and energy',chart({type:'line',labels:mk.map(md),series:[{name:'Mood',data:mk.map(d=>av(G.mood.filter(x=>x.d==d).map(x=>x.v),1)),c:C1}],min:1,max:5,title:'Mood'}),'1 awful to 5 great.'+(top.length?' Most common: '+top.map(x=>esc(x[0])+' ('+x[1]+')').join(', ')+'.':''),1);
  const ak=G.act.slice(-60),P=(a,f,g)=>Math.round(num(a[f])/(S.set[g]||1)*100);
@@ -613,6 +664,12 @@ function insights(){
  const hr=(a,b)=>av(ks.filter(k=>k>=a&&k<=b).flatMap(k=>(S.logs[k].hr||[]).filter(x=>x.c=='Morning').map(x=>num(x.b))));
  const h1=hr(addD(t,-13),t),h0=hr(addD(t,-27),addD(t,-14));
  if(h1!=null&&h0!=null)out.push(['Resting heart rate',h1,h0,'morning bpm, last 2 weeks','the 2 weeks before',true]);
+
+ const sh=k=>{const s=(S.logs[k]||{}).sleep;return s&&hasV(s.h)?num(s.h):null};
+ c=cmp(ks.filter(k=>sh(k)!=null&&sh(k)<6).map(pain),ks.filter(k=>sh(k)!=null&&sh(k)>=7).map(pain));
+ if(c)out.push(['Sleep and pain',c[0],c[1],'pain after under 6 hours of sleep','after 7 hours or more',true]);
+ c=cmp(ks.filter(k=>sh(k)!=null&&sh(k)<6).map(mood),ks.filter(k=>sh(k)!=null&&sh(k)>=7).map(mood));
+ if(c)out.push(['Sleep and mood',c[0],c[1],'mood after under 6 hours of sleep (out of 5)','after 7 hours or more',false]);
  if(!out.length)return'<div class=empty>Keep logging. Patterns show up here once there are a few days to compare.</div>';
  return out.map(([t,a,b,la,lb,lowGood])=>{const d=Math.round((a-b)*10)/10,good=lowGood?d<0:d>0;
   return`<div class=ins><div class=mut style="font-size:.82rem">${t}</div><div class=row style="gap:8px;align-items:baseline"><b class=o style="font-size:1.9rem">${a}</b><span class=${d==0?'mut':good?'up':'dn'}>${d==0?'no change':(d>0?'▲ ':'▼ ')+Math.abs(d)}</span></div><div style="font-size:.88rem">${la}, vs <b>${b}</b> ${lb}.</div></div>`}).join('')+'<div class=mut style="font-size:.8rem;margin-top:6px">Last 90 days. These are patterns in your own log, not proof of cause.</div>'}
@@ -648,6 +705,12 @@ function bpZones(){
  rd.forEach((r,i)=>{const last=i==rd.length-1;g+=`<circle cx=${x(cl(r.d,50,110)).toFixed(1)} cy=${y(cl(r.s,90,170)).toFixed(1)} r=${last?6:4} style="fill:${last?'var(--ink)':'var(--ac)'};opacity:${last?1:.25+.6*i/rd.length};${last?'stroke:var(--card);stroke-width:2':''}"><title>${esc(fd(r.k))}: ${r.s}/${r.d}</title></circle>`});
  return`<svg class=ch viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:${W}px" role="img" aria-label="Blood pressure zones">${g}</svg><div class=mut>Each dot is a reading: top number up the side, bottom number along the bottom. The dark dot is your latest. Zones follow American Heart Association categories; your doctor sets your own target.</div>`}
 
+function symMap(){
+ const t=today(),cnt=(a,b)=>{const o={};Object.keys(S.logs).filter(k=>k>=a&&k<=b).forEach(k=>Object.keys(S.logs[k].map||{}).forEach(r=>o[r]=(o[r]||0)+1));return o};
+ const now=cnt(addD(t,-29),t),was=cnt(addD(t,-59),addD(t,-30)),mx=Math.max(1,...Object.values(now),...Object.values(was));
+ if(!Object.keys(now).length&&!Object.keys(was).length)return'<div class=empty>Tap where you feel pain or tingling in the back and leg check. This shows how that changes over time.</div>';
+ const one=(o,lab)=>`<div style="text-align:center"><div style="max-width:120px;margin:0 auto">${bodySVG(id=>o[id]?{c:'var(--red)',o:.25+.75*o[id]/mx}:null,id=>`: ${o[id]||0} day${o[id]==1?'':'s'}`)}</div><div class=mut style="font-size:.82rem;margin-top:4px">${lab}</div></div>`;
+ return`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${one(was,'30 days before')}${one(now,'Last 30 days')}</div><div class=mut style="margin-top:8px">Darker means more days with symptoms there. Hover an area for the count. Your surgeon or PT can tell you what a change in where you feel it means for you.</div>`}
 function highlightsHTML(){
  const s=streaks(),pc=isPC(),show=pc||ALLP;
  const card=(t,b,cls)=>`<div class="card ${cls||''}"><h3>${t}</h3>${b}</div>`;
@@ -658,6 +721,7 @@ function highlightsHTML(){
  h+=card('Pain gauge',gauge(),'k1');
  h+=card('Activity rings',rings(),'k1');
  h+=card('Training calendar',heatmap(pc?52:15),'wide');
+ h+=card('Where symptoms show up',symMap(),'k1');
  h+=card('Personal records',prBoard(),'k2');
  h+=card('What your log shows',insights(),'k2');
  if(show){h+=card('Weekly rhythm',rhythm(),'k1');h+=card('Mood calendar',moodCal(),'k1');h+=card('Blood pressure zones',bpZones(),'k1')}
@@ -704,17 +768,18 @@ function renderS(){
  <div class=card><h3>Workout</h3><div class=row style="margin-top:8px"><label>Weight step <select data-s=step>${[1,2.5,5,10].map(v=>`<option ${S.set.step==v?'selected':''}>${v}</option>`).join('')}</select></label><label>Default rest <select data-s=rest>${[30,45,60,90,120,180].map(v=>`<option value=${v} ${(S.rest||90)==v?'selected':''}>${f2(v)}</option>`).join('')}</select></label><label>Walk goal <input type=number inputmode=numeric data-s=goal value="${esc(S.goal)}" style="width:76px"> min/week</label></div>
  <label class=ck style="margin-top:10px"><input type=checkbox data-s=awake ${S.set.awake?'checked':''}>Keep the screen on while the log is open (where the browser allows it)</label><label class=ck><input type=checkbox data-s=sound ${S.set.sound?'checked':''}>Timer sound</label><label class=ck><input type=checkbox data-s=vib ${S.set.vib?'checked':''}>Timer vibration</label><label class=ck style="align-items:center">Name on reports <input type=text data-s=name value="${esc(S.set.name)}" style="width:160px"></label></div>
  <div class=card><h3>Apple Fitness goals</h3><div class=mut>Match your ring goals so the bars line up with your Watch.</div><div class=row style="margin-top:8px"><label>Move <input type=number inputmode=numeric data-s=gmv value="${esc(S.set.gmv)}"> cal</label><label>Exercise <input type=number inputmode=numeric data-s=gex value="${esc(S.set.gex)}"> min</label><label>Stand <input type=number inputmode=numeric data-s=gst value="${esc(S.set.gst)}"> hrs</label></div></div>
+ <div class=card><h3>Medicines and supplements</h3><div class=mut>These show as a daily checklist in the morning check-in. They’re saved only in this browser.</div>${S.meds.map((x,i)=>`<div class=hrow><b style="font-size:1.05rem">${esc(x)}</b><button class="x sp" data-mrm=${i}>Remove</button></div>`).join('')}<div class=row style="margin-top:10px"><input type=text id=ml placeholder="Name, like Vitamin D" style="flex:1" aria-label="New medicine or supplement"><button class=btn id=mla>Add</button></div></div>
  <div class=card><h3>Training locations</h3>${S.locs.map((x,i)=>`<div class=hrow><b style="font-size:1.05rem">${esc(x)}</b><button class="x sp" data-ld=${i}>Remove</button></div>`).join('')}<div class=row style="margin-top:10px"><input type=text id=nl placeholder="New location" style="flex:1" aria-label="New location"><button class=btn id=nla>Add</button></div></div>
  <div class=card><h3>Exercise plan</h3><div class=mut>Add, delete and reorder lifts in the Workout section of Today. Or load a starter plan: this replaces the list of lifts, not your logged history.</div><div class=row style="margin-top:8px"><button class="btn alt" data-plan=1>Phase 1 plan</button><button class="btn alt" data-plan=2>Phase 2 plan</button></div></div>
  <div class=card><h3>Backup and export</h3><div class=mut>Keep a copy now and then. The CSV has one row per day for spreadsheets or other systems.</div><div class=row style="margin:10px 0"><button class=btn id=bjson>Download backup</button><button class="btn alt" id=bcsv>Download CSV</button><button class="btn alt" id=bk>Show backup text</button></div>
  <h4 style="margin-top:12px">Restore or bring in your old log</h4><div class=mut>In the old version: Setup → Show backup, copy the text, then paste it here. Or choose a backup file.</div><textarea id=bt style="min-height:100px" placeholder="Paste backup text here" aria-label="Backup text"></textarea><div class=row style="margin-top:8px"><button class=btn id=rs>Restore from text</button><label class="btn alt" style="cursor:pointer">Choose file<input type=file id=rf accept=".json,.txt,application/json,text/plain" hidden></label><button class="x" id=bcp>Copy text</button><span id=rsm class=mut></span></div></div>
  <div class=card><h3>Safety</h3><div style="margin-top:4px">Avoid heavy deadlifts, medicine-ball slams, battle ropes and jump rope until your surgeon or PT clears them. New bowel or bladder control problems, saddle numbness or rapidly worsening leg weakness need urgent medical attention.</div></div>
  <div class=card><button class="btn alt" id=wipe style="border-color:var(--red);color:var(--red)">Erase all data</button></div></div>`}
-function csv(){const cols=['date','day','location','lifting_sets','volume_lb','walk_min','walk_mi','stretch_min','pain','tingling','notes','sick','illness','morning_hr','bp_sys','bp_dia','mood_avg','steps','move_cal','exercise_min','stand_hrs','body_weight_lb','nutrition_score'];
+function csv(){const cols=['date','day','location','lifting_sets','volume_lb','walk_min','walk_mi','stretch_min','pain','tingling','notes','sick','illness','morning_hr','bp_sys','bp_dia','mood_avg','steps','move_cal','exercise_min','stand_hrs','body_weight_lb','nutrition_score','sleep_hours','sleep_quality','meds_taken','symptom_areas','hr_bp_notes'];
  const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const ks=[...new Set([...Object.keys(S.logs),...S.body.map(b=>b.d),...Object.keys(S.nut)])].sort();
  const rows=ks.map(k=>{const l=S.logs[k]||{},a=l.act||{};let sets=0,vol=0;Object.values(l.ex||{}).forEach(o=>(o.s||[]).forEach(s=>{if(s&&num(s[1])){sets++;vol+=num(s[0])*num(s[1])}}));const am=(l.hr||[]).find(x=>x.c=='Morning'),bp=(l.bp||[])[0],b=S.body.find(x=>x.d==k),n=S.nut[k];
-  return[k,dayName(k),l.loc,sets||'',vol||'',l.walk||'',l.walkmi||'',l.st?l.st*15:'',l.pain,l.tingle,l.note,l.sick?'yes':'',l.sick?(l.sick.t||[]).join('; '):'',am?am.b:'',bp?bp.s:'',bp?bp.d:'',av((l.mood||[]).map(m=>m.v),1)??'',a.steps,a.mv,a.ex,a.st,b?b.v:'',n?n.filter(Boolean).length:''].map(q).join(',')});
+  return[k,dayName(k),l.loc,sets||'',vol||'',l.walk||'',l.walkmi||'',l.st?l.st*15:'',l.pain,l.tingle,l.note,l.sick?'yes':'',l.sick?(l.sick.t||[]).join('; '):'',am?am.b:'',bp?bp.s:'',bp?bp.d:'',av((l.mood||[]).map(m=>m.v),1)??'',a.steps,a.mv,a.ex,a.st,b?b.v:'',n?n.filter(Boolean).length:'',(l.sleep||{}).h,(l.sleep||{}).q?SLQ[l.sleep.q-1]:'',Object.keys(l.meds||{}).filter(m=>l.meds[m]).join('; '),REG.filter(([id])=>(l.map||{})[id]).map(([id,nm])=>nm+' '+SYM[l.map[id]][0].toLowerCase()).join('; '),[...(l.hr||[]),...(l.bp||[])].map(noteTxt).filter(Boolean).join('; ')].map(q).join(',')});
  return[cols.join(','),...rows].join('\n')}
 function restore(txt){try{const x=JSON.parse(txt);if(x&&x.logs&&x.plan){S=Object.assign(blank(),x);norm();save();applySet();return true}}catch(e){}return false}
 
@@ -731,9 +796,16 @@ function repSpec(from){
  if(en.length)Tb(['Lift','Sessions','First','Latest','Change'],en.map(n=>{const a=G.ex[n],f=a[0],z=a[a.length-1],c=Math.round((z.w-f.w)*10)/10;return[n,a.length,`${f.w} (${fd(f.d)})`,`${z.w} (${fd(z.d)})`,(c>0?'+':'')+c]}));else P('No weights logged in this range.');
  const pn=G.sy.filter(s=>s.p!=null).map(s=>s.p);H('Pain and tingling');
  if(G.sy.length){P((pn.length?`Average pain ${av(pn,1)}/10 over ${pn.length} entries. `:'')+'Tingling scale: 0 none, 1 mild, 2 worse.');Ch({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Pain',data:G.sy.map(s=>s.p),c:PC.c},{name:'Tingling',data:G.sy.map(s=>s.t),c:PC.b,dash:1}],min:0,max:10,span:1});Tb(['Date','Pain','Tingling','Notes'],G.sy.slice(-25).map(s=>[fd(s.d),s.p??'',s.tl,s.n]))}else P('Nothing logged in this range.');
+ const sn=Object.keys(G.sides).sort();
+ if(sn.length){H('Right vs. left (reps or seconds per session)');Tb(['Exercise','Sessions','First R / L','Latest R / L','Right as % of left'],sn.map(n=>{const a=G.sides[n],f=a[0],z=a[a.length-1];return[n,a.length,`${f.r} / ${f.l} (${fd(f.d)})`,`${z.r} / ${z.l} (${fd(z.d)})`,z.l?Math.round(z.r/z.l*100)+'%':'']}))}
+ const ak=REG.filter(([id])=>G.areas[id]);
+ if(ak.length){H('Where symptoms were marked (days)');Tb(['Area','Days with pain','Days with tingling or numbness'],ak.map(([id,n])=>[n,G.areas[id].p,G.areas[id].t]))}
+ if(G.sleep.length){H('Sleep');P(`Average ${av(G.sleep.map(s=>s.h),1)??'–'} hours over ${G.sleep.length} nights`+(G.sleep.some(s=>s.q)?`, quality ${av(G.sleep.map(s=>s.q),1)} out of 5.`:'.'));Ch({type:'bar',labels:G.sleep.map(s=>md(s.d)),series:[{name:'Hours',data:G.sleep.map(s=>s.h),c:PC.a}]})}
  if(G.body.length){H('Body weight (lb)');Ch({type:'line',labels:G.body.map(b=>md(b.d)),series:[{name:'lb',data:G.body.map(b=>num(b.v)),c:PC.a}],zero:false})}
  const by={};G.hr.forEach(x=>(by[x.c]=by[x.c]||[]).push(num(x.b)));H('Heart rate by check-in (bpm)');
  if(G.hr.length)Tb(['Check-in','Readings','Average','Low','High'],HRC.filter(c=>by[c]).map(c=>[c,by[c].length,av(by[c]),Math.min(...by[c]),Math.max(...by[c])]));else P('No readings in this range.');
+ const nr=[...G.hr.filter(x=>noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.b+' bpm',c:x.c,n:noteTxt(x)})),...G.bp.filter(x=>noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.s+'/'+x.dia,c:x.c,n:noteTxt(x)}))].sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1);
+ if(nr.length){H('Heart rate and blood pressure notes');Tb(['Date','Time','Reading','Check-in','Note'],nr.slice(-25).map(x=>[fd(x.d),x.t,x.v,x.c,x.n]))}
  const bk=[...new Set(G.bp.map(x=>x.d))];H('Blood pressure (mmHg)');
  if(G.bp.length){P(`Average ${av(G.bp.map(x=>num(x.s)))}/${av(G.bp.map(x=>num(x.dia)))} over ${G.bp.length} readings.`);Ch({type:'line',labels:bk.map(md),series:[{name:'Systolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.s)))),c:PC.c},{name:'Diastolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.dia)))),c:PC.a}],zero:false});Tb(['Date','Time','BP','Pulse','Check-in'],G.bp.slice(-20).map(x=>[fd(x.d),x.t,x.s+'/'+x.dia,x.p||'',x.c]))}else P('No readings in this range.');
  const tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));H('Mood and energy');
@@ -744,16 +816,20 @@ function repSpec(from){
  if(lk.length)Tb(['Location','Workouts','Share'],lk.map(x=>[x,G.loc[x],Math.round(G.loc[x]/G.ld*100)+'%']));else P('No workouts in this range.');
  H('Sick days');
  if(G.eps.length)Tb(['Dates','Days','Illness and notes'],G.eps.map(e=>[fd(e.s)+(e.n>1?' to '+fd(e.e):''),e.n,([...e.t].join(', ')||'Not specified')+(e.m.length?': '+e.m.join('; '):'')]));else P('None in this range.');
+ const mk=S.meds.filter(m=>Object.keys(S.logs).some(k=>k>=G.from&&k<=G.to&&(S.logs[k].meds||{})[m]));
+ if(mk.length){const dd=Object.keys(S.logs).filter(k=>k>=G.from&&k<=G.to).length||1;H('Medicines and supplements');Tb(['Name','Days ticked','Days logged'],mk.map(m=>[m,Object.keys(S.logs).filter(k=>k>=G.from&&k<=G.to&&(S.logs[k].meds||{})[m]).length,dd]))}
  B.push({t:'foot',s:'Personal tracking record, not medical advice. Share with your surgeon or physical therapist if helpful.'});
  return B}
 function sheetSpec(){
  const B=[{t:'h1',s:S.set.name+'’s Training Log: week sheet'},{t:'sub',s:`Week of ${fd(pw,{month:'long',day:'numeric',year:'numeric'})}. Pain 0–10. Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.`}];
  for(let i=0;i<7;i++){const ds=addD(pw,i),dn=dayName(ds),ex=S.plan[dn]||[];
   B.push({t:'h2',s:`${dn} ${md(ds)}: ${TTL[dn]}`,keep:1});
+  B.push({t:'line',s:'Sleep ______ h   Quality: Poor  Fair  OK  Good  Great'});
   B.push({t:'line',s:'Weight ______ lb    Morning HR ______    BP ______/______  pulse ______    Mood (1–5) ______'});
-  if(ex.length)B.push({t:'table',head:['Lift (target)','Set 1','Set 2','Set 3','Set 4'],body:ex.map(e=>[e.n+(e.t?'\n'+e.t:''),'lb × reps','lb × reps','lb × reps','lb × reps']),blank:1});
+  if(ex.length)B.push({t:'table',head:['Lift (target)','Set 1','Set 2','Set 3','Set 4'],body:ex.map(e=>[e.n+(e.t?'\n'+e.t:''),...Array(4).fill(isSide(e)?'lb  R __ / L __':'lb × reps')]),blank:1});
   B.push({t:'line',s:'Location: '+S.locs.map(x=>'[ ] '+x).join('   ')+'     Sick [ ]'});
   B.push({t:'line',s:'Walk ______ min  ______ mi    Stretch [ ]15 [ ]30 [ ]45 [ ]60    Pain ____/10    Tingling [ ]None [ ]Mild [ ]Worse'});
+  B.push({t:'line',s:'Where (circle): Low back   L / R buttock   L / R thigh   L / R calf   L / R foot'});
   B.push({t:'line',s:'Steps ________   Move ______  Exercise ______  Stand ______'});
   B.push({t:'notes'})}
  return B}
@@ -826,7 +902,7 @@ function applyView(){const r=document.documentElement;r.classList.toggle('pc',is
 /* ---------- small helpers for actions ---------- */
 const sure=(t,txt)=>{if(t.dataset.sure)return true;t.dataset.sure=1;t.dataset.o=t.textContent;t.textContent=txt;setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent=t.dataset.o}},3000);return false};
 function exObj(eid){const e0=(S.plan[dayName(cd)]||[]).find(x=>x.id==eid);if(!e0)return null;const l=dl();l.ex=l.ex||{};return l.ex[eid]||(l.ex[eid]={n:e0.n,s:[]})}
-function setVal(eid,j,f,v){const o=exObj(eid);if(!o)return;for(let i=0;i<=j;i++)o.s[i]=o.s[i]||['',''];o.s[j][f]=v;save();updStat()}
+function setVal(eid,j,f,v){const o=exObj(eid);if(!o)return;for(let i=0;i<=j;i++)o.s[i]=o.s[i]||['',''];o.s[j][f]=v;if(f==3||f==4){const t=num(o.s[j][3])+num(o.s[j][4]);o.s[j][1]=t?String(t):''}save();updStat()}
 function sortT(a){a.sort((x,y)=>x.t<y.t?-1:1)}
 function go(id){if(S.set.col[id]){delete S.set.col[id];save();renderT()}const e=$('#s-'+id);if(e)e.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}
 
@@ -846,21 +922,27 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(b===''){const pv=j>0&&$(q+`[data-j="${j-1}"]`);b=pv&&pv.value!==''?pv.value:inp.placeholder;if(isNaN(parseFloat(b)))b='0'}
   const v=Math.max(0,Math.round((num(b)+ +p[3])*10)/10);inp.value=v;setVal(a,j,f,String(v));return}
  if(d.dn){const p=d.dn.split('|'),on=!t.classList.contains('on');
-  if(on){const row=t.parentNode,ins=row.querySelectorAll('input');ins.forEach((x,f)=>{if(x.value===''&&x.placeholder&&!isNaN(parseFloat(x.placeholder))){x.value=x.placeholder;setVal(p[0],+p[1],f,x.value)}})}
+  if(on){const row=t.parentNode,ins=row.querySelectorAll('input');ins.forEach(x=>{if(x.value===''&&x.placeholder&&!isNaN(parseFloat(x.placeholder))){x.value=x.placeholder;setVal(p[0],+p[1],+x.dataset.f,x.value)}})}
   setVal(p[0],+p[1],2,on);t.classList.toggle('on',on);if(on)tcd(S.rest||90);return}
  if(d.loc!==undefined){const l=dl();l.loc=l.loc==d.loc?'':d.loc;save();renderT();return}
  if(d.w){const l=dl();l.walk=l.walk==d.w?0:+d.w;save();renderT();return}
  if(d.st){const l=dl(),n=+d.st;l.st=l.st==n?n-1:n;save();renderT();return}
  if(id=='wadd'){const v=num($('#wv').value);if(v>40&&v<900){S.body=S.body.filter(b=>b.d!=cd);S.body.push({d:cd,v});save();renderT()}return}
  if(d.wdel){S.body=S.body.filter(b=>b.d!=cd);save();renderT();return}
+ if(d.rt){const i=hrt.indexOf(d.rt);i<0?hrt.push(d.rt):hrt.splice(i,1);t.classList.toggle('on',i<0);return}
+ if(d.bt){const i=bpt.indexOf(d.bt);i<0?bpt.push(d.bt):bpt.splice(i,1);t.classList.toggle('on',i<0);return}
+ if(d.slp){const l=dl(),s=l.sleep=l.sleep||{},cur=hasV(s.h)?num(s.h):7-(+d.slp);s.h=String(Math.max(0,Math.min(16,cur+ +d.slp)));save();renderT();return}
+ if(d.slq){const l=dl(),s=l.sleep=l.sleep||{};s.q=s.q==+d.slq?0:+d.slq;save();renderT();return}
+ if(id=='mla'){const v=$('#ml').value.trim();if(v&&!S.meds.includes(v)){S.meds.push(v);save();renderS()}return}
+ if(d.mrm!==undefined){if(sure(t,'Tap again')){S.meds.splice(+d.mrm,1);save();renderS()}return}
  if(d.hc){hrc=d.hc;$$('[data-hc]').forEach(c=>c.classList.toggle('on',c.dataset.hc==hrc));return}
- if(id=='hadd'){const b=Math.round(num($('#hb').value));if(b>=20&&b<=260){const l=dl();(l.hr=l.hr||[]).push({t:$('#ht').value||nowT(),b,c:hrc});sortT(l.hr);save();renderT()}return}
+ if(id=='hadd'){const b=Math.round(num($('#hb').value));if(b>=20&&b<=260){const l=dl();(l.hr=l.hr||[]).push({t:$('#ht').value||nowT(),b,c:hrc,g:[...hrt],n:$('#hn').value.trim()});sortT(l.hr);hrt=[];save();renderT()}return}
  if(d.hd!==undefined){if(sure(t,'Tap again')){dl().hr.splice(+d.hd,1);save();renderT()}return}
  if(d.bc){bpc=d.bc;$$('[data-bc]').forEach(c=>c.classList.toggle('on',c.dataset.bc==bpc));return}
  if(id=='badd2'){const sy=Math.round(num($('#bsy').value)),di=Math.round(num($('#bdi').value)),pl=Math.round(num($('#bpl').value));
   if(!(sy>=60&&sy<=260&&di>=30&&di<=160)){$('#bperr').textContent='Enter both numbers, like 117 / 78.';return}
-  const l=dl(),tm=$('#bt2').value||nowT(),okp=pl>=20&&pl<=260;(l.bp=l.bp||[]).push({t:tm,s:sy,d:di,p:okp?pl:0,c:bpc});sortT(l.bp);
-  if(okp&&$('#bph').checked){(l.hr=l.hr||[]).push({t:tm,b:pl,c:bpc});sortT(l.hr)}save();renderT();return}
+  const l=dl(),tm=$('#bt2').value||nowT(),okp=pl>=20&&pl<=260,g=[...bpt],nt=$('#bpn').value.trim();(l.bp=l.bp||[]).push({t:tm,s:sy,d:di,p:okp?pl:0,c:bpc,g,n:nt});sortT(l.bp);
+  if(okp&&$('#bph').checked){(l.hr=l.hr||[]).push({t:tm,b:pl,c:bpc,g,n:nt});sortT(l.hr)}bpt=[];save();renderT();return}
  if(d.bpd!==undefined){if(sure(t,'Tap again')){dl().bp.splice(+d.bpd,1);save();renderT()}return}
  if(d.mv){mv=+d.mv;$$('[data-mv]').forEach(c=>c.classList.toggle('on',c.dataset.mv==mv));return}
  if(d.mt){const i=mt.indexOf(d.mt);i<0?mt.push(d.mt):mt.splice(i,1);t.classList.toggle('on',i<0);return}
@@ -894,6 +976,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(id=='fs'){const de=document.documentElement,note=()=>{$('#fsn').hidden=false};try{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const r=de.requestFullscreen||de.webkitRequestFullscreen;if(r){const q=r.call(de);q&&q.catch&&q.catch(note)}else note()}}catch(er){note()}return}
 });
 
+function tapReg(el){const id=el.dataset.reg,l=dl(),m=l.map=l.map||{},nx={undefined:'p',p:'t',t:'b',b:undefined}[m[id]];if(nx)m[id]=nx;else delete m[id];if(!Object.keys(m).length)delete l.map;save();renderT();const n=$(`[data-reg="${id}"]`);if(n)n.focus({preventScroll:true})}
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('[data-reg]');if(r)tapReg(r)});
+document.addEventListener('keydown',e=>{const r=e.target.closest&&e.target.closest('[data-reg]');if(r&&(e.key=='Enter'||e.key==' ')){e.preventDefault();tapReg(r)}});
 /* ---------- typing ---------- */
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset,id=t.id;
  if(d.s){const v=t.type=='checkbox'?t.checked:(t.type=='text'||d.s=='theme'?t.value:+t.value);if(d.s=='rest'||d.s=='goal')S[d.s]=v;else S.set[d.s]=v;save();applySet();if(d.s=='name')brand();if(d.s=='view'){LM=isPC();applyView();render()}return}
@@ -902,6 +987,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,id=t.id;
  if(id=='jd'){if(t.value){cd=t.value;renderT()}return}
  if(id=='goal'){S.goal=t.value;save();return}
  if(id=='exs'){exSel=t.value;renderP();return}
+ if(id=='sxs'){sxSel=t.value;renderP();return}
  if(id=='rrg'){rrg=+t.value;renderR();return}
  if(id=='pw'){if(t.value)pw=mon(t.value);return}
  if(id=='lbs'||id=='age'){S[id]=t.value;save();$('#prt').innerHTML=protTxt(Math.round(num(S.lbs)/2.2046*1.6),num(S.age));return}
@@ -912,6 +998,8 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,id=t.id;
  if(tab!='t')return;
  const l=dl();
  if(d.a){(l.act=l.act||{})[d.a]=t.value;save();const g={mv:'gmv',ex:'gex',st:'gst'}[d.a];if(g){const b=$(`[data-bar="${d.a}"] i`);if(b)b.style.width=Math.min(100,num(t.value)/(S.set[g]||1)*100)+'%'}updStat();return}
+ if(id=='slh'){(l.sleep=l.sleep||{}).h=t.value;save();updStat();return}
+ if(d.med!==undefined){(l.meds=l.meds||{})[d.med]=t.checked;save();updStat();return}
  if(d.sk!==undefined){if(l.sick){l.sick.n=t.value;save()}return}
  if(d.e){setVal(d.e,+d.j,+d.f,t.value);return}
  if(d.k){l[d.k]=(d.k=='walk'||d.k=='walkmi')?num(t.value):t.value;save();updStat()}});
