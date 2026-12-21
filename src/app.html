@@ -1014,7 +1014,7 @@ function healthImport(raw){
  {const e=hNum(L.ex);if(e!=null&&e>480){warn.push(`<b>ex=</b> came through as ${Math.round(e)} minutes, which can’t be right, so it wasn’t saved. In the Shortcut, tap the bubble after ex=, then Reveal Action: it should highlight Exercise Minutes.`)}else put('ex',e!=null?Math.round(e):null,'Exercise')}
  put('st',hNum(L.st)!=null?Math.round(hNum(L.st)):null,'Stand');
  /* Health sent the line with no number (nothing recorded yet today): clear an old number that came from Health */
- [['steps','steps'],['mi','distance'],['mv','Move'],['ex','Exercise'],['st','Stand']].forEach(([k,lab])=>{if(k in L&&hNum(L[k])==null&&from.has(k)&&hasV(a[k])){delete a[k];from.delete(k);done.push(lab+' cleared')}});
+ [['steps','steps'],['mi','distance'],['mv','Move'],['ex','Exercise'],['st','Stand']].forEach(([k,lab])=>{if(k in L&&hNum(L[k])==null&&!(hasV(a[k])&&!from.has(k))){a[k]='0';from.add(k);done.push(lab)}});
  a._h=[...from];
  [['hrhi','hrh'],['hrlo','hrl']].forEach(([k,f])=>{const v=hNum(L[k]);if(v!=null&&!hasV(l[f])){l[f]=String(Math.round(v));done.push(k=='hrhi'?'high heart rate':'low heart rate')}});
  const r=hNum(L.rhr);
