@@ -220,6 +220,7 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .body .bi{cursor:pointer}.body .bi:hover{stroke:var(--ink);stroke-width:2}
 .body .tk{fill:var(--mut);font:11px Barlow,sans-serif}
 </style>
+<style>.hsync{width:100%;margin:2px 0 6px}.steps{padding-left:20px;margin:8px 0}.steps li{margin:8px 0}.steps pre{background:var(--in);border-radius:6px;padding:8px 10px;margin:6px 0;font-size:.9rem}code{background:var(--in);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}</style>
 <script>/* jsPDF 2.5.1 (MIT) and jsPDF-AutoTable 3.8.2 (MIT) */
 /** @license
  *
@@ -653,7 +654,7 @@ const clone=x=>JSON.parse(JSON.stringify(x??null));
 const f2=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 
 /* ---------- data ---------- */
-const HRC=['Morning','Before workout','During workout','After workout','Before walk','After walk','Midday','Evening','Bedtime'];
+const HRC=['Morning','Before workout','During workout','After workout','Before walk','After walk','Midday','Evening','Bedtime','Resting (Watch)'];
 const PRE=['Before workout','Before walk'],POST=['After workout','After walk'];
 const FACES=[['😣','Awful'],['🙁','Bad'],['😐','Okay'],['🙂','Good'],['😄','Great']];
 const MTAGS=['Energetic','Sluggish','Tired','Sore','Stiff','Strong','Focused','Foggy','Calm','Stressed','Motivated','Achy'];
@@ -914,7 +915,7 @@ function updStat(){if(tab!='t')return;const l=S.logs[cd]||{},s=stat(l,cd);
 function renderT(){
  const l=S.logs[cd]||{},d=dayName(cd),s=stat(l,cd),isT=cd==today();
  let h=`<div class=day><button class=nb data-nav=-1 aria-label="Previous day">◀</button><div class=dh><small>${isT?'Today · ':''}${pd(cd).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</small><h2>${esc(TTL[d])}</h2><div class=row>${isT?'':'<button class="btn alt sm" data-nav=0>Back to today</button>'}<input type=date id=jd value="${cd}" aria-label="Jump to a date"></div></div><button class=nb data-nav=1 aria-label="Next day">▶</button></div>
- <div class=tiles id=tiles>${tilesHTML(l)}</div>`;
+ <div class=tiles id=tiles>${tilesHTML(l)}</div>${healthBtn()}`;
  const sCI=sec('ci',1,'Morning check-in',s.ciTxt,s.ci>0,checkinHTML(l)),
   sWO=sec('wo',2,'Workout',s.woTxt,s.ex.length&&s.done==s.ex.length,workoutHTML(l)),
   sWS=sec('ws',3,'Walk and stretch',s.wsTxt,s.walk>=15||s.st>=15,walkHTML(l)),
@@ -988,7 +989,7 @@ function walkHTML(l){return`<div class=sub><h4>Walk</h4><div class=row><input ty
 function bodyHTML(l){return bodyMap(l.map||{})+`<div class=row><label>Pain 0–10 <select data-k=pain><option value="">–</option>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${hasV(l.pain)&&l.pain==i?'selected':''}>${i}</option>`).join('')}</select></label><label>Tingling <select data-k=tingle>${['','None','Mild','Worse'].map(t=>`<option value="${t}" ${l.tingle==t?'selected':''}>${t||'–'}</option>`).join('')}</select></label></div><textarea data-k=note placeholder="Notes: numbness, weakness, how it felt" aria-label="Symptom notes">${esc(l.note||'')}</textarea><div class="mut warn" style="margin-top:8px">Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.</div>`}
 
 function actHTML(l){const a=l.act||{},R=[['Move','mv','cal','gmv'],['Exercise','ex','min','gex'],['Stand','st','hrs','gst']];
- return`<div class=mut>From the Summary tab of the Fitness app.</div>${R.map(r=>{const g=S.set[r[3]]||1,p=Math.min(100,Math.round(num(a[r[1]])/g*100));return`<div class=row style="margin-top:10px;flex-wrap:nowrap"><b style="width:74px;flex:none">${r[0]}</b><input type=number inputmode=numeric data-a=${r[1]} value="${esc(a[r[1]]??'')}" aria-label="${r[0]}"><span class=mut style="flex:none">/ ${g} ${r[2]}</span><div class=bar data-bar=${r[1]} style="flex:1"><i style="width:${p}%"></i></div></div>`}).join('')}
+ return`<div class=mut>From the Summary tab of the Fitness app${isPC()?'':', or tap Sync Apple Health at the top'}.${(a._h||[]).length?' Boxes filled from Apple Health update each time you sync; anything you type stays.':''}</div>${R.map(r=>{const g=S.set[r[3]]||1,p=Math.min(100,Math.round(num(a[r[1]])/g*100));return`<div class=row style="margin-top:10px;flex-wrap:nowrap"><b style="width:74px;flex:none">${r[0]}</b><input type=number inputmode=numeric data-a=${r[1]} value="${esc(a[r[1]]??'')}" aria-label="${r[0]}"><span class=mut style="flex:none">/ ${g} ${r[2]}</span><div class=bar data-bar=${r[1]} style="flex:1"><i style="width:${p}%"></i></div></div>`}).join('')}
  <div class=row style="margin-top:10px"><b style="width:74px">Steps</b><input type=number inputmode=numeric data-a=steps value="${esc(a.steps??'')}" aria-label="Steps" style="width:110px"><b>Distance</b><input type=number inputmode=decimal data-a=mi value="${esc(a.mi??'')}" aria-label="Step distance in miles"><span class=mut>mi</span></div>`}
 
 function sickHTML(l){const s=l.sick;
@@ -1074,7 +1075,7 @@ function renderP(){
  const slp=G.sleep.slice(-60);
  h+=card('Sleep',chart({type:'bar',labels:slp.map(s=>md(s.d)),series:[{name:'Hours',data:slp.map(s=>s.h),c:C1,tips:slp.map(s=>s.q?SLQ[s.q-1]+' sleep':'')}],title:'Sleep hours'}),slp.length?`Average ${av(slp.map(s=>s.h),1)??'–'} hours`+(slp.some(s=>s.q)?`, quality ${av(slp.map(s=>s.q),1)} out of 5`:'')+'. Hover a bar for that night’s quality.':'Log it each morning in the check-in.');
  const hk=[...new Set(G.hr.map(x=>x.d))],gb=(d,c)=>av(G.hr.filter(x=>x.d==d&&c.includes(x.c)).map(x=>num(x.b))),hn=(d,c)=>G.hr.filter(x=>x.d==d&&c.includes(x.c)&&noteTxt(x)).map(x=>`${x.t} ${x.b} bpm: ${noteTxt(x)}`).join('\n');
- h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning'])),c:C1,tips:hk.map(d=>hn(d,['Morning']))},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day. Bigger dots have a note: hover or tap them to read it.',1);
+ h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning','Resting (Watch)'])),c:C1,tips:hk.map(d=>hn(d,['Morning']))},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day. Bigger dots have a note: hover or tap them to read it.',1);
  const bk=[...new Set(G.bp.map(x=>x.d))];
  h+=card('Blood pressure',chart({type:'line',labels:bk.map(md),series:[{name:'Systolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.s)))),c:C3,tips:bk.map(d=>G.bp.filter(x=>x.d==d&&noteTxt(x)).map(x=>`${x.t} ${x.s}/${x.dia}: ${noteTxt(x)}`).join('\n'))},{name:'Diastolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.dia)))),c:C1}],zero:false,title:'Blood pressure'}),'mmHg, averaged per day. Your doctor can tell you your target range.',1);
  const mk=[...new Set(G.mood.map(x=>x.d))],tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));const top=Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -1263,6 +1264,7 @@ function renderS(){
  <div class=card><h3>Appearance</h3><div class=row style="margin-top:8px"><label>Theme <select data-s=theme>${[['auto','Match device'],['light','Light'],['dark','Dark']].map(o=>`<option value=${o[0]} ${S.set.theme==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label><label>Layout <select data-s=view>${[['auto','Automatic'],['phone','Phone'],['pc','PC (wide)']].map(o=>`<option value=${o[0]} ${(S.set.view||'auto')==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label><label>Text size <select data-s=size>${[100,115,130].map(v=>`<option value=${v} ${S.set.size==v?'selected':''}>${v}%</option>`).join('')}</select></label></div><div class=mut style="margin-top:10px">Accent color</div><div class=row style="margin-top:6px">${ACC.map(c=>`<button class=sw data-acc=${c[1]} aria-label="${c[0]}" style="width:44px;height:44px;border-radius:8px;border:2px solid var(--bd);cursor:pointer;background:${c[1]};${S.set.acc==c[1]?'box-shadow:0 0 0 3px var(--ink)':''}"></button>`).join('')}<input type=color id=acc value="${esc(S.set.acc)}" aria-label="Custom color" style="width:44px;height:44px;padding:0;border:0;background:none"></div></div>
  <div class=card><h3>Workout</h3><div class=row style="margin-top:8px"><label>Weight step <select data-s=step>${[1,2.5,5,10].map(v=>`<option ${S.set.step==v?'selected':''}>${v}</option>`).join('')}</select></label><label>Default rest <select data-s=rest>${[30,45,60,90,120,180].map(v=>`<option value=${v} ${(S.rest||90)==v?'selected':''}>${f2(v)}</option>`).join('')}</select></label><label>Walk goal <input type=number inputmode=numeric data-s=goal value="${esc(S.goal)}" style="width:76px"> min/week</label></div>
  <label class=ck style="margin-top:10px"><input type=checkbox data-s=awake ${S.set.awake?'checked':''}>Keep the screen on while the log is open (where the browser allows it)</label><label class=ck><input type=checkbox data-s=sound ${S.set.sound?'checked':''}>Timer sound</label><label class=ck><input type=checkbox data-s=vib ${S.set.vib?'checked':''}>Timer vibration</label><label class=ck style="align-items:center">Name on reports <input type=text data-s=name value="${esc(S.set.name)}" style="width:160px"></label></div>
+ ${healthSetupHTML()}
  <div class=card><h3>Apple Fitness goals</h3><div class=mut>Match your ring goals so the bars line up with your Watch.</div><div class=row style="margin-top:8px"><label>Move <input type=number inputmode=numeric data-s=gmv value="${esc(S.set.gmv)}"> cal</label><label>Exercise <input type=number inputmode=numeric data-s=gex value="${esc(S.set.gex)}"> min</label><label>Stand <input type=number inputmode=numeric data-s=gst value="${esc(S.set.gst)}"> hrs</label></div></div>
  <div class=card><h3>Medicines and supplements</h3><div class=mut>These show as a daily checklist in the morning check-in. They’re saved only in this browser.</div>${S.meds.map((x,i)=>`<div class=hrow><b style="font-size:1.05rem">${esc(x)}</b><button class="x sp" data-mrm=${i}>Remove</button></div>`).join('')}<div class=row style="margin-top:10px"><input type=text id=ml placeholder="Name, like Vitamin D" style="flex:1" aria-label="New medicine or supplement"><button class=btn id=mla>Add</button></div></div>
  <div class=card><h3>Training locations</h3>${S.locs.map((x,i)=>`<div class=hrow><b style="font-size:1.05rem">${esc(x)}</b><button class="x sp" data-ld=${i}>Remove</button></div>`).join('')}<div class=row style="margin-top:10px"><input type=text id=nl placeholder="New location" style="flex:1" aria-label="New location"><button class=btn id=nla>Add</button></div></div>
@@ -1399,6 +1401,59 @@ function makePDF(spec,name,btn,open){const o=btn.textContent;
  catch(e){console.error(e);btn.textContent='PDF failed'}
  setTimeout(()=>btn.textContent=o,2500)}
 
+/* ---------- Apple Health, through an iPhone Shortcut ----------
+   The Shortcut "Training Log Health" opens this page with #health=<text>, where the text is lines of key=value
+   (steps, mi, mv, ex, st, rhr) for today. Each value goes into a fixed box for the day, so running it again
+   never adds duplicates. Boxes you typed yourself are left alone; boxes filled from Health are refreshed. */
+const SC_NAME='Training Log Health',SC_URL='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME);
+function hNum(s){const m=String(s||'').replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):null}
+function healthImport(raw){
+ const L={};String(raw).split(/\r?\n/).forEach(x=>{const i=x.indexOf('=');if(i>0)L[x.slice(0,i).trim().toLowerCase()]=x.slice(i+1).trim()});
+ const ds=/^\d{4}-\d\d-\d\d$/.test(L.date||'')?L.date:today(),l=S.logs[ds]||(S.logs[ds]={}),a=l.act=l.act||{},from=new Set(a._h||[]),done=[],kept=[];
+ const put=(k,v,label)=>{if(v==null||isNaN(v))return;if(hasV(a[k])&&!from.has(k)&&String(a[k])!==''){kept.push(label);return}a[k]=String(v);from.add(k);done.push(label)};
+ let mi=hNum(L.mi);if(mi!=null&&/km/i.test(L.mi))mi=mi*0.621371;
+ let mv=hNum(L.mv);if(mv!=null&&/kj/i.test(L.mv))mv=mv/4.184;
+ put('steps',hNum(L.steps)!=null?Math.round(hNum(L.steps)):null,'steps');
+ put('mi',mi!=null?Math.round(mi*100)/100:null,'distance');
+ put('mv',mv!=null?Math.round(mv):null,'Move');
+ put('ex',hNum(L.ex)!=null?Math.round(hNum(L.ex)):null,'Exercise');
+ put('st',hNum(L.st)!=null?Math.round(hNum(L.st)):null,'Stand');
+ a._h=[...from];
+ const r=hNum(L.rhr);
+ if(r!=null&&r>=25&&r<=200){l.hr=(l.hr||[]).filter(x=>!(x.src=='health'&&x.c=='Resting (Watch)'));l.hr.push({t:'06:00',b:Math.round(r),c:'Resting (Watch)',src:'health',n:'From Apple Health'});sortT(l.hr);done.push('resting heart rate')}
+ save();return{ds,done,kept}}
+function checkHealthHash(){
+ const m=location.hash.match(/^#health=(.*)$/s);if(!m)return;
+ let raw='';try{raw=decodeURIComponent(m[1])}catch(e){raw=m[1]}
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(!/^\s*tl1\b/.test(raw)&&!/steps=|mv=|rhr=/.test(raw)){banner('<span>That link didn’t include Apple Health numbers. Check the Shortcut’s Text step.</span><button class="btn sm" id=updx>OK</button>');return}
+ const r=healthImport(raw);tab='t';cd=r.ds;render();
+ const a=(S.logs[r.ds]||{}).act||{};
+ const sum=[hasV(a.steps)?num(a.steps).toLocaleString()+' steps':'',hasV(a.mv)?a.mv+' Move cal':'',hasV(a.ex)?a.ex+' exercise min':'',hasV(a.st)?a.st+' stand hrs':''].filter(Boolean).join(' · ');
+ banner(`<span>Apple Health updated${r.done.length?'':' nothing new'}${sum?': '+esc(sum):''}.${r.kept.length?' Kept what you typed for '+esc(r.kept.join(', '))+'.':''}${G.on&&!gsValid()?' Tap Sync to send it to your other devices.':''}</span>${G.on&&!gsValid()?'<button class="btn sm" id=gss>Sync</button>':''}<button class="btn sm" id=updx>OK</button>`)}
+window.addEventListener('hashchange',checkHealthHash);
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&(t.id=='updx'||(t.id=='gss'&&t.closest('#upd'))))setTimeout(()=>banner(''),t.id=='gss'?1500:0)});
+function healthBtn(){return isPC()?'':`<a class="btn alt hsync" href="${SC_URL}">Sync Apple Health</a>`}
+function healthSetupHTML(){return`<div class=card><h3>Apple Health</h3><div class=mut>On your iPhone, the <b>Sync Apple Health</b> button (phone view, Today tab) runs a Shortcut that copies today’s steps, distance, Move, Exercise, Stand and resting heart rate from Health into the log. Running it again just updates the same boxes, so nothing is added twice, and numbers you typed yourself are never replaced.</div>
+ <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Set up the Shortcut (one time, about 10 minutes)</summary><ol class=steps>
+ <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut exactly <b>${SC_NAME}</b>.</li>
+ <li>Add <b>Find Health Samples</b>. Tap <i>Type</i> and pick <b>Steps</b>. Add a filter: <b>Start Date</b> <b>is today</b>. Set <b>Group By</b> to <b>Day</b>. Then add <b>Set Variable</b> and name it <b>Steps</b>.</li>
+ <li>Do the same four more times, each with Start Date is today, Group By Day and its own Set Variable:<br><b>Walking + Running Distance</b> → <b>Distance</b><br><b>Active Energy</b> → <b>Move</b><br><b>Exercise Minutes</b> → <b>Exercise</b><br><b>Stand Hours</b> → <b>Stand</b> (skip this one if Stand Hours isn’t in the list)</li>
+ <li>Add <b>Find Health Samples</b> for <b>Resting Heart Rate</b>, Start Date is today, Sort by <b>Start Date</b>, <b>Latest First</b>, Limit <b>1</b>. Add <b>Set Variable</b> named <b>RHR</b>.</li>
+ <li>Add a <b>Text</b> action and type these lines, inserting each variable after the = sign (tap the variable bar above the keyboard):<pre>tl1
+steps=Steps
+mi=Distance
+mv=Move
+ex=Exercise
+st=Stand
+rhr=RHR</pre></li>
+ <li>Add <b>URL Encode</b> (it encodes the Text).</li>
+ <li>Add another <b>Text</b> action: <code>https://rvannederynen18.github.io/ryans-training-log/#health=</code> followed right away by the <b>URL Encoded Text</b> variable.</li>
+ <li>Add <b>Open URLs</b>.</li>
+ <li>Tap ▶ to run it once. iPhone asks to let the shortcut read each Health type: tap <b>Allow</b>. The log opens with an “Apple Health updated” message.</li></ol>
+ <div class=mut>Tip: the Shortcut opens the log in Safari. If you mostly use the log from your Home Screen, turn on Google sync so both share the same numbers, or use the Safari bookmark instead.</div></details>
+ <div class=row style="margin-top:10px"><a class="btn alt" href="${SC_URL}">Run the Shortcut now</a></div></div>`}
+
 /* ---------- render ---------- */
 function render(){({t:renderT,p:renderP,n:renderN,r:renderR,s:renderS})[tab]();
  $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==tab));$('#tm').hidden=tab!='t'}
@@ -1508,7 +1563,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,id=t.id;
  if(d.tl!==undefined){(S.tips[d.tl]=S.tips[d.tl]||{}).u=t.value;save();return}
  if(tab!='t')return;
  const l=dl();
- if(d.a){(l.act=l.act||{})[d.a]=t.value;save();const g={mv:'gmv',ex:'gex',st:'gst'}[d.a];if(g){const b=$(`[data-bar="${d.a}"] i`);if(b)b.style.width=Math.min(100,num(t.value)/(S.set[g]||1)*100)+'%'}updStat();return}
+ if(d.a){(l.act=l.act||{})[d.a]=t.value;if(l.act._h)l.act._h=l.act._h.filter(k=>k!=d.a);save();const g={mv:'gmv',ex:'gex',st:'gst'}[d.a];if(g){const b=$(`[data-bar="${d.a}"] i`);if(b)b.style.width=Math.min(100,num(t.value)/(S.set[g]||1)*100)+'%'}updStat();return}
  if(id=='slh'){(l.sleep=l.sleep||{}).h=t.value;save();updStat();return}
  if(d.med!==undefined){(l.meds=l.meds||{})[d.med]=t.checked;save();updStat();return}
  if(d.sk!==undefined){if(l.sick){l.sick.n=t.value;save()}return}
@@ -1540,7 +1595,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.21.1031',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.21.1037',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
@@ -1562,7 +1617,7 @@ let STORE_OK=true;try{localStorage.setItem('__t','1');STORE_OK=localStorage.getI
 
 /* ---------- start ---------- */
 document.head.insertAdjacentHTML('beforeend','<style>'+REPCSS+'</style>');
-S.set.view=S.set.view||'auto';LM=isPC();applyView();applySet();render();tshow();connect();vlabel();setTimeout(checkUpdate,1500);
+S.set.view=S.set.view||'auto';LM=isPC();applyView();applySet();render();tshow();connect();vlabel();setTimeout(checkUpdate,1500);checkHealthHash();
 if(!STORE_OK)banner('<span>This browser isn’t letting the log save. Entries will disappear when the page closes. Allow site data for this site in your browser settings, or turn off private browsing.</span>');
 
 }
