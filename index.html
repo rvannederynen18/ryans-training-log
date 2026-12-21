@@ -31,11 +31,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 <style>
 header{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:env(safe-area-inset-top,0px);border-bottom:1px solid var(--bd)}
 .top{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto;padding:10px 14px 4px}
-.top h1{font-size:clamp(1.15rem,5.2vw,1.55rem);white-space:nowrap}
+.top h1{font-size:clamp(1.1rem,5vw,1.55rem);white-space:nowrap;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .top h1 b{color:var(--ac)}
-#sync{margin-left:auto;background:none;border:0;cursor:pointer;padding:6px 4px;font-family:inherit;font-size:.8rem;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
-#sync i{width:9px;height:9px;border-radius:50%;background:var(--mut);display:inline-block}
-#sync.ok i{background:var(--ok)}#sync.saving i{background:var(--amb)}#sync.err i{background:var(--red)}
+#sync{flex:none;display:flex;align-items:center;gap:7px;height:38px;padding:0 12px;border:1px solid var(--bd);border-radius:19px;background:var(--card);cursor:pointer;font:600 .82rem Barlow,system-ui,sans-serif;color:var(--ink);white-space:nowrap}
+#sync i{width:9px;height:9px;border-radius:50%;background:var(--mut);display:inline-block;flex:none}
+#sync.st-ok i{background:var(--ok)}#sync.st-saving i{background:var(--amb)}#sync.st-err i{background:var(--red)}
 .vb{height:40px;padding:0 12px;border:1px solid var(--bd);background:var(--card);border-radius:6px;cursor:pointer;font:600 .85rem Barlow,sans-serif;white-space:nowrap;flex:none}
 #upd{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:760px;margin:0 auto;padding:8px 14px;background:var(--ac);color:var(--acx);font-weight:600;border-radius:8px 8px 0 0}#upd .btn{background:var(--acx);color:var(--ac);border-color:var(--acx)}
 .ib{width:44px;height:40px;border:1px solid var(--bd);background:var(--card);border-radius:6px;cursor:pointer;font-size:1.1rem;padding:0;flex:none}
@@ -171,7 +171,7 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .phone .rpv table{font-size:10.5px}
 </style>
 <style>
-.phone #sync span{display:none}
+.phone #fs{display:none}.phone #sync{height:36px;padding:0 10px;font-size:.78rem}.phone .top{gap:8px}
 .phone .top h1{font-size:1.22rem}
 .phone .day{grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
 .phone .dh{padding:6px 8px}.phone .dh h2{font-size:1.45rem}.phone .dh input[type=date]{min-height:34px;padding:2px 8px}
@@ -221,6 +221,7 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .body .tk{fill:var(--mut);font:11px Barlow,sans-serif}
 </style>
 <style>.hsync{width:100%;margin:2px 0 6px}.steps{padding-left:20px;margin:8px 0}.steps li{margin:8px 0}.steps pre{background:var(--in);border-radius:6px;padding:8px 10px;margin:6px 0;font-size:.9rem}code{background:var(--in);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}</style>
+<style>.sct{width:100%;border-collapse:collapse;font-size:.88rem;margin:6px 0}.sct th,.sct td{border:1px solid var(--bd);padding:5px 6px;text-align:left;vertical-align:top}.sct th{background:var(--in)}</style>
 <script>/* jsPDF 2.5.1 (MIT) and jsPDF-AutoTable 3.8.2 (MIT) */
 /** @license
  *
@@ -831,7 +832,9 @@ function syncState(){if(!gsHosted())return['local','Saved on this device'];if(!G
  if(gsErr)return['err','Sync error'];if(gsBusy)return['saving','Syncing…'];
  if(gsValid())return[G.dirty.length?'saving':'ok',G.dirty.length?'Saving…':'Synced '+(G.last?new Date(G.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'')];
  return['saving','Tap to sync']}
-function syncUI(){const el=$('#sync');if(!el)return;const[k,txt]=syncState();el.className=k;el.querySelector('span').textContent=txt;
+function syncUI(){const el=$('#sync');if(!el)return;const[k,txt]=syncState();el.className='st-'+k;
+ const short={'Saved on this device':'This device','Sync error':'Sync error','Syncing…':'Syncing','Saving…':'Saving','Tap to sync':'Tap to sync'}[txt]||(txt.startsWith('Synced')?'Synced':txt);
+ el.querySelector('span').textContent=isPC()?txt:short;el.title=txt+(G.on?'. Tap to sync now.':'. Tap to set up Google sync.');
  if(tab=='s'){const n=$('#synctxt');if(n)n.innerHTML=syncText()}}
 function syncText(){
  if(!gsHosted())return'Your log is saved in this browser. Google sync works when you open the log from its web address, rvannederynen18.github.io/ryans-training-log/.';
@@ -1435,30 +1438,44 @@ window.addEventListener('hashchange',checkHealthHash);
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&(t.id=='updx'||(t.id=='gss'&&t.closest('#upd'))))setTimeout(()=>banner(''),t.id=='gss'?1500:0)});
 function healthBtn(){return isPC()?'':`<a class="btn alt hsync" href="${SC_URL}">Sync Apple Health</a>`}
 function healthSetupHTML(){return`<div class=card><h3>Apple Health</h3><div class=mut>On your iPhone, the <b>Sync Apple Health</b> button (phone view, Today tab) runs a Shortcut that copies today’s steps, distance, Move, Exercise, Stand and resting heart rate from Health into the log. Running it again just updates the same boxes, so nothing is added twice, and numbers you typed yourself are never replaced.</div>
- <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Set up the Shortcut (one time, about 10 minutes)</summary><ol class=steps>
- <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut exactly <b>${SC_NAME}</b>.</li>
- <li>Add <b>Find Health Samples</b>. Tap <i>Type</i> and pick <b>Steps</b>. Add a filter: <b>Start Date</b> <b>is today</b>. Set <b>Group By</b> to <b>Day</b>. Then add <b>Set Variable</b> and name it <b>Steps</b>.</li>
- <li>Do the same four more times, each with Start Date is today, Group By Day and its own Set Variable:<br><b>Walking + Running Distance</b> → <b>Distance</b><br><b>Active Energy</b> → <b>Move</b><br><b>Exercise Minutes</b> → <b>Exercise</b><br><b>Stand Hours</b> → <b>Stand</b> (skip this one if Stand Hours isn’t in the list)</li>
- <li>Add <b>Find Health Samples</b> for <b>Resting Heart Rate</b>, Start Date is today, Sort by <b>Start Date</b>, <b>Latest First</b>, Limit <b>1</b>. Add <b>Set Variable</b> named <b>RHR</b>.</li>
- <li>Add a <b>Text</b> action and type these lines, inserting each variable after the = sign (tap the variable bar above the keyboard):<pre>tl1
+ <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Set up or extend the Shortcut</summary>
+ <p class=mut style="margin:8px 0">The Shortcut is a chain of blocks: one <b>Find Health Samples</b> block per number, then a <b>Text</b> block listing them, then <b>URL Encode</b>, a second <b>Text</b> with the address, and <b>Open</b>. The Find blocks must sit above the first Text block.</p>
+ <h4 style="margin:10px 0 4px">Start (steps only)</h4><ol class=steps>
+ <li>In <b>Shortcuts</b>, tap <b>Shortcuts</b> at the bottom, then <b>All Shortcuts</b>, then the plain <b>+</b> at the top right. Tap the name at the top and rename it exactly <b>${SC_NAME}</b>.</li>
+ <li>Tap <b>Search Actions</b>, add <b>Find Health Samples</b>. In the block: <b>Type is Steps</b>, <b>Start Date is today</b>, <b>Group by Day</b>. Delete any extra “Value is anything” row with its ⊖.</li>
+ <li>Add <b>Text</b>. Type <code>tl1</code>, press return, type <code>steps=</code>, then tap the <b>Health Samples</b> bubble in the bar above the keyboard.</li>
+ <li>Add <b>URL Encode</b>. It should read “URL Encode Text”.</li>
+ <li>Add another <b>Text</b>. Type <code>https://rvannederynen18.github.io/ryans-training-log/#health=</code> and tap <b>URL Encoded Text</b> right after the =.</li>
+ <li>Add <b>Open URLs</b>. It should read “Open Text”. Tap ▶ at the bottom right and allow access.</li></ol>
+ <h4 style="margin:14px 0 4px">Add each extra number (repeat for each row below)</h4>
+ <table class=sct><tr><th>Type in the Find block</th><th>Unit</th><th>Name the bubble</th><th>Line in the first Text</th></tr>
+ <tr><td>Active Energy</td><td>Cal (kcal)</td><td>Move</td><td><code>mv=</code></td></tr>
+ <tr><td>Exercise Minutes</td><td>min</td><td>Exercise</td><td><code>ex=</code></td></tr>
+ <tr><td>Stand Hours (skip if missing)</td><td>count</td><td>Stand</td><td><code>st=</code></td></tr>
+ <tr><td>Walking + Running Distance</td><td>mi</td><td>Distance</td><td><code>mi=</code></td></tr>
+ <tr><td>Resting Heart Rate</td><td>count/min</td><td>RHR</td><td><code>rhr=</code></td></tr></table>
+ <ol class=steps>
+ <li>Tap <b>Search Actions</b> and add <b>Find Health Samples</b>. It lands at the bottom.</li>
+ <li>Set <b>Type</b> (tap the blue <i>Steps</i> word and pick from the table), <b>Start Date is today</b>, <b>Group by Day</b>, and the <b>Unit</b> from the table.</li>
+ <li><b>Move the block up:</b> press and hold its title, then drag it to just above the first <b>Text</b> block (the one starting with <code>tl1</code>).</li>
+ <li><b>Add its line:</b> in that first Text block, tap at the very end, press return, type the line from the table (like <code>mv=</code>), and tap the newest <b>Health Samples</b> bubble in the bar above the keyboard.</li>
+ <li><b>Check it’s the right one:</b> tap the bubble you just added. In the panel, type the name from the table in <b>Variable Name</b>, make sure <b>Value</b> is ticked, then swipe the panel down. The bubble now shows that name.</li>
+ <li>Tap ▶. Allow the new Health type. The log’s message lists every number it received.</li></ol>
+ <p class=mut>Finished, the first Text block reads:</p><pre>tl1
 steps=Steps
-mi=Distance
 mv=Move
 ex=Exercise
 st=Stand
-rhr=RHR</pre></li>
- <li>Add <b>URL Encode</b> (it encodes the Text).</li>
- <li>Add another <b>Text</b> action: <code>https://rvannederynen18.github.io/ryans-training-log/#health=</code> followed right away by the <b>URL Encoded Text</b> variable.</li>
- <li>Add <b>Open URLs</b>.</li>
- <li>Tap ▶ to run it once. iPhone asks to let the shortcut read each Health type: tap <b>Allow</b>. The log opens with an “Apple Health updated” message.</li></ol>
- <div class=mut>Tip: the Shortcut opens the log in Safari. If you mostly use the log from your Home Screen, turn on Google sync so both share the same numbers, or use the Safari bookmark instead.</div></details>
+mi=Distance
+rhr=RHR</pre>
+ <div class=mut>The Shortcut opens the log in Safari. If you use the Home Screen icon, Google sync keeps both the same.</div></details>
  <div class=row style="margin-top:10px"><a class="btn alt" href="${SC_URL}">Run the Shortcut now</a></div></div>`}
 
 /* ---------- render ---------- */
 function render(){({t:renderT,p:renderP,n:renderN,r:renderR,s:renderS})[tab]();
  $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==tab));$('#tm').hidden=tab!='t'}
 let RW=0,LM=null;new ResizeObserver(()=>{if(matchMedia('print').matches)return;const w=$('#app').clientWidth,m=isPC();if(m!==LM){LM=m;applyView();softRender()}else if(Math.abs(w-RW)>40&&tab=='p')softRender();RW=w}).observe(document.body);
-function applyView(){const r=document.documentElement;r.classList.toggle('pc',isPC());r.classList.toggle('phone',!isPC());if(typeof vlabel=='function')vlabel()}
+function applyView(){const r=document.documentElement;r.classList.toggle('pc',isPC());r.classList.toggle('phone',!isPC());if(typeof vlabel=='function')vlabel();if(typeof syncUI=='function')syncUI()}
 
 /* ---------- small helpers for actions ---------- */
 const sure=(t,txt)=>{if(t.dataset.sure)return true;t.dataset.sure=1;t.dataset.o=t.textContent;t.textContent=txt;setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent=t.dataset.o}},3000);return false};
@@ -1595,7 +1612,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.21.1037',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.21.1122',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
