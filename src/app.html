@@ -217,7 +217,7 @@ const clone=x=>JSON.parse(JSON.stringify(x??null));
 const f2=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 
 /* ---------- data ---------- */
-const HRC=['Morning','Before workout','During workout','After workout','Before walk','After walk','Midday','Evening','Bedtime','Resting (Watch)'];
+const HRC=['Morning','Before workout','During workout','After workout','Before walk','After walk','Midday','Evening','Bedtime','Resting (Watch)','Watch'];
 const PRE=['Before workout','Before walk'],POST=['After workout','After walk'];
 const FACES=[['😣','Awful'],['🙁','Bad'],['😐','Okay'],['🙂','Good'],['😄','Great']];
 const MTAGS=['Energetic','Sluggish','Tired','Sore','Stiff','Strong','Focused','Foggy','Calm','Stressed','Motivated','Achy'];
@@ -661,7 +661,7 @@ function renderP(){
  const slp=G.sleep.slice(-60);
  h+=card('Sleep',chart({type:'bar',labels:slp.map(s=>md(s.d)),series:[{name:'Hours',data:slp.map(s=>s.h),c:C1,tips:slp.map(s=>s.q?SLQ[s.q-1]+' sleep':'')}],title:'Sleep hours'}),slp.length?`Average ${av(slp.map(s=>s.h),1)??'–'} hours`+(slp.some(s=>s.q)?`, quality ${av(slp.map(s=>s.q),1)} out of 5`:'')+'. Hover a bar for that night’s quality.':'Log it each morning in the check-in.');
  const hk=[...new Set([...G.hr.map(x=>x.d),...G.hrr.map(x=>x.d)])].sort(),rr=d=>G.hrr.find(x=>x.d==d)||{},gb=(d,c)=>av(G.hr.filter(x=>x.d==d&&c.includes(x.c)).map(x=>num(x.b))),hn=(d,c)=>G.hr.filter(x=>x.d==d&&c.includes(x.c)&&noteTxt(x)).map(x=>`${x.t} ${x.b} bpm: ${noteTxt(x)}`).join('\n');
- h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning','Resting (Watch)'])),c:C1,tips:hk.map(d=>hn(d,['Morning']))},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))},{name:'Daily high',data:hk.map(d=>rr(d).hi??null),c:C4,dash:1},{name:'Daily low',data:hk.map(d=>rr(d).lo??null),c:C2,dash:1}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day. Bigger dots have a note: hover or tap them to read it.',1);
+ h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning','Resting (Watch)'])),c:C1,tips:hk.map(d=>hn(d,['Morning']))},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))},{name:'Watch',data:hk.map(d=>gb(d,['Watch'])),c:C4},{name:'Daily high',data:hk.map(d=>rr(d).hi??null),c:C4,dash:1},{name:'Daily low',data:hk.map(d=>rr(d).lo??null),c:C2,dash:1}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day. Bigger dots have a note: hover or tap them to read it.',1);
  const bk=[...new Set(G.bp.map(x=>x.d))];
  h+=card('Blood pressure',chart({type:'line',labels:bk.map(md),series:[{name:'Systolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.s)))),c:C3,tips:bk.map(d=>G.bp.filter(x=>x.d==d&&noteTxt(x)).map(x=>`${x.t} ${x.s}/${x.dia}: ${noteTxt(x)}`).join('\n'))},{name:'Diastolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.dia)))),c:C1}],zero:false,title:'Blood pressure'}),'mmHg, averaged per day. Your doctor can tell you your target range.',1);
  const mk=[...new Set(G.mood.map(x=>x.d))],tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));const top=Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -1008,8 +1008,8 @@ function healthImport(raw){
  const ds=/^\d{4}-\d\d-\d\d$/.test(L.date||'')?L.date:today(),l=S.logs[ds]||(S.logs[ds]={}),a=l.act=l.act||{},from=new Set(a._h||[]),done=[],kept=[];
  const put=(k,v,label)=>{if(v==null||isNaN(v))return;if(hasV(a[k])&&!from.has(k)&&String(a[k])!==''){kept.push(label);return}a[k]=String(v);from.add(k);done.push(label)};
  /* a bubble linked to the wrong Health block shows up as two lines with the same number: keep the first, flag the other */
- const warn=[],seen={},NAME={steps:'steps',mv:'Move (Active Energy)',ex:'Exercise (Exercise Minutes)',mi:'distance (Walking + Running Distance)',rhr:'resting heart rate'};
- ['steps','mv','ex','mi','rhr'].forEach(k=>{const v=hNum(L[k]);if(v==null||v==0)return;const key=String(v);if(seen[key]){warn.push(`<b>${k}=</b> came through the same as <b>${seen[key]}=</b> (${v}), so it wasn’t saved. In the Shortcut, tap the bubble after ${k}=, then Reveal Action: it should highlight ${NAME[k]}.`);delete L[k]}else seen[key]=k});
+ const warn=[],seen={},NAME={steps:'steps',mv:'Move (Active Energy)',ex:'Exercise (Exercise Minutes)',mi:'distance (Walking + Running Distance)',rhr:'resting heart rate',hr:'heart rate'};
+ ['steps','mv','ex','mi','rhr','hr'].forEach(k=>{const v=hNum(L[k]);if(v==null||v==0)return;const key=String(v);if(seen[key]){warn.push(`<b>${k}=</b> came through the same as <b>${seen[key]}=</b> (${v}), so it wasn’t saved. In the Shortcut, tap the bubble after ${k}=, then Reveal Action: it should highlight ${NAME[k]}.`);delete L[k]}else seen[key]=k});
  if(warn.length&&L.ex===undefined&&hasV(a.ex)&&from.has('ex')){delete a.ex;from.delete('ex')}
  let mi=hNum(L.mi);if(mi!=null&&/km/i.test(L.mi))mi=mi*0.621371;
  let mv=hNum(L.mv);if(mv!=null&&/kj/i.test(L.mv))mv=mv/4.184;
@@ -1021,7 +1021,15 @@ function healthImport(raw){
  /* Health sent the line with no number (nothing recorded yet today): clear an old number that came from Health */
  [['steps','steps'],['mi','distance'],['mv','Move'],['ex','Exercise'],['st','Stand']].forEach(([k,lab])=>{if(k in L&&hNum(L[k])==null&&!(hasV(a[k])&&!from.has(k))){a[k]='0';from.add(k);done.push(lab)}});
  a._h=[...from];
- [['hrhi','hrh'],['hrlo','hrl']].forEach(([k,f])=>{const v=hNum(L[k]);if(v!=null&&!hasV(l[f])){l[f]=String(Math.round(v));done.push(k=='hrhi'?'high heart rate':'low heart rate')}});
+ const hh=new Set(l._hh||[]);
+ [['hrhi','hrh','high heart rate'],['hrlo','hrl','low heart rate']].forEach(([k,f,lab])=>{const v=hNum(L[k]);if(v==null||v<25||v>230)return;if(hasV(l[f])&&!hh.has(f))return;l[f]=String(Math.round(v));hh.add(f);done.push(lab)});
+ if(hh.size)l._hh=[...hh];
+ /* latest heart rate from the Watch: one reading per sync, no repeat if nothing new */
+ const now=hNum(L.hr);
+ if(now!=null&&now>=25&&now<=230){const tm=nowT(),W=(l.hr||[]).filter(x=>x.src=='health'&&x.c=='Watch'),last=W[W.length-1];
+  const mins=t=>{const[a,b]=String(t).split(':');return a*60+ +b};
+  if(!(last&&last.b==Math.round(now)&&mins(tm)-mins(last.t)<20)){(l.hr=l.hr||[]).push({t:tm,b:Math.round(now),c:'Watch',src:'health',n:'Latest from Apple Watch'});sortT(l.hr)}
+  done.push('heart rate '+Math.round(now))}
  const r=hNum(L.rhr);
  if(r!=null&&r>=25&&r<=200){l.hr=(l.hr||[]).filter(x=>!(x.src=='health'&&x.c=='Resting (Watch)'));l.hr.push({t:'06:00',b:Math.round(r),c:'Resting (Watch)',src:'health',n:'From Apple Health'});sortT(l.hr);done.push('resting heart rate')}
  save();return{ds,done,kept,warn}}
@@ -1036,7 +1044,7 @@ function checkHealthHash(){
  if(!/^\s*tl1\b/.test(raw)&&!/steps=|mv=|rhr=/.test(raw)){banner('<span>That link didn’t include Apple Health numbers. Check the Shortcut’s Text step.</span><button class="btn sm" id=updx>OK</button>');return}
  const r=healthImport(raw);tab='t';cd=r.ds;render();
  const a=(S.logs[r.ds]||{}).act||{};
- const sum=[hasV(a.steps)?num(a.steps).toLocaleString()+' steps':'',hasV(a.mv)?a.mv+' Move cal':'',hasV(a.ex)?a.ex+' exercise min':'',(hasV(a.st)&&(a._h||[]).includes('st'))?a.st+' stand hrs':''].filter(Boolean).join(' · ');
+ const sum=[hasV(a.steps)?num(a.steps).toLocaleString()+' steps':'',hasV(a.mv)?a.mv+' Move cal':'',hasV(a.ex)?a.ex+' exercise min':'',...r.done.filter(x=>/^heart rate /.test(x)).map(x=>x.replace('heart rate ','heart rate ')+' bpm'),(hasV(a.st)&&(a._h||[]).includes('st'))?a.st+' stand hrs':''].filter(Boolean).join(' · ');
  banner(`<span>Apple Health updated${r.done.length?'':' nothing new'}${sum?': '+esc(sum):''}.${r.kept.length?' Kept what you typed for '+esc(r.kept.join(', '))+'.':''}${G.on&&!gsValid()?' Tap Sync to send it to your other devices.':''}${(r.warn||[]).map(w=>'<br>⚠ '+w).join('')}</span>${G.on&&!gsValid()?'<button class="btn sm" id=gss>Sync</button>':''}<button class="btn sm" id=updx>OK</button>`)}
 window.addEventListener('hashchange',checkHealthHash);
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&(t.id=='updx'||(t.id=='gss'&&t.closest('#upd'))))setTimeout(()=>banner(''),t.id=='gss'?1500:0)});
@@ -1056,7 +1064,8 @@ function healthSetupHTML(){return`<div class=card><h3>Apple Health</h3><div clas
  <tr><td>Active Energy</td><td>Cal (kcal)</td><td>Move</td><td><code>mv=</code></td></tr>
  <tr><td>Exercise Minutes</td><td>min</td><td>Exercise</td><td><code>ex=</code></td></tr>
  <tr><td>Walking + Running Distance</td><td>mi</td><td>Distance</td><td><code>mi=</code></td></tr>
- <tr><td>Resting Heart Rate</td><td>count/min</td><td>RHR</td><td><code>rhr=</code></td></tr></table>
+ <tr><td>Resting Heart Rate</td><td>count/min</td><td>RHR</td><td><code>rhr=</code></td></tr>
+ <tr><td>Heart Rate (sort Latest First, Limit 1, no Group by)</td><td>count/min</td><td>HR</td><td><code>hr=</code></td></tr></table>
  <ol class=steps>
  <li>Tap <b>Search Actions</b> and add <b>Find Health Samples</b>. It lands at the bottom.</li>
  <li>Set <b>Type</b> (tap the blue <i>Steps</i> word and pick from the table), <b>Start Date is today</b>, <b>Group by Day</b>, and the <b>Unit</b> from the table.</li>
