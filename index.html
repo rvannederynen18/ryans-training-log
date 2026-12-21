@@ -1154,14 +1154,18 @@ function gauge(){
  <div style="text-align:center"><b class=o style="font-size:2rem">${p??'–'}</b><span class=mut> / 10 avg, last 7 days</span><div class=mut>${d==null?'Log pain daily to see the trend.':d==0?'Same as the week before':d<0?`<span class=up>▼ ${-d} lower</span> than the week before`:`<span class=dn>▲ ${d} higher</span> than the week before`}</div></div>`}
 
 function rings(){
- const t=today(),ks=Object.keys(S.logs).filter(k=>k>=addD(t,-6)&&k<=t&&S.logs[k].act&&Object.values(S.logs[k].act).some(hasV));
- const pc=(f,g)=>ks.length?Math.round(av(ks.map(k=>num(S.logs[k].act[f])/(S.set[g]||1)*100))):0;
- const R=[['Move',pc('mv','gmv'),'#fa114f'],['Exercise',pc('ex','gex'),'#7fd400'],...(STAND()?[['Stand',pc('st','gst'),'#00c7d9']]:[])];
- let g='';R.forEach(([n,v,c],i)=>{const r=78-i*21,C=2*Math.PI*r,f=Math.min(v,100)/100*C;
-  g+=`<circle cx=90 cy=90 r=${r} style="fill:none;stroke:${c};stroke-opacity:.18;stroke-width:17"/><circle cx=90 cy=90 r=${r} transform="rotate(-90 90 90)" style="fill:none;stroke:${c};stroke-width:17;stroke-linecap:round;stroke-dasharray:${f.toFixed(1)} ${C.toFixed(1)}"/>`;
-  if(v>100){const f2=(Math.min(v,200)-100)/100*C;g+=`<circle cx=90 cy=90 r=${r} transform="rotate(-90 90 90)" style="fill:none;stroke:${c};stroke-width:17;stroke-linecap:round;filter:brightness(.8);stroke-dasharray:${f2.toFixed(1)} ${C.toFixed(1)}"/>`}});
- return`<div class=row style="flex-wrap:nowrap;gap:14px"><svg viewBox="0 0 180 180" style="width:46%;max-width:170px;flex:none" role="img" aria-label="Activity rings">${g}</svg><div style="flex:1">${R.map(([n,v,c])=>`<div style="margin:6px 0"><span class=mut style="font-size:.85rem">${n}</span><b class=o style="display:block;font-size:1.45rem;color:${c}">${v}%</b></div>`).join('')}</div></div><div class=mut>${ks.length?`Average of your goals over the last 7 days (${ks.length} logged).`:'Enter your Apple Fitness numbers at the end of each day.'}</div>`}
-
+ /* Today's rings, like the Fitness app; the 7-day average goes underneath */
+ const t=today(),has=k=>S.logs[k]&&S.logs[k].act&&Object.values(S.logs[k].act).some(hasV);
+ const ks=Object.keys(S.logs).filter(k=>k>=addD(t,-6)&&k<=t&&has(k)),day=has(t)?t:ks.sort().pop(),A=day?S.logs[day].act:{};
+ const avg=(f,g)=>ks.length?Math.round(av(ks.map(k=>num(S.logs[k].act[f])/(S.set[g]||1)*100))):null;
+ const R=[['Move','mv','gmv','cal','#fa114f'],['Exercise','ex','gex','min','#7fd400'],...(STAND()?[['Stand','st','gst','hrs','#00c7d9']]:[])]
+  .map(([n,f,g,u,c])=>({n,u,c,val:hasV(A[f])?num(A[f]):null,goal:S.set[g]||1,pct:hasV(A[f])?Math.round(num(A[f])/(S.set[g]||1)*100):0,avg:avg(f,g)}));
+ let g='';R.forEach((x,i)=>{const r=78-i*21,C=2*Math.PI*r,v=x.pct,f=Math.min(v,100)/100*C;
+  g+=`<circle cx=90 cy=90 r=${r} style="fill:none;stroke:${x.c};stroke-opacity:.18;stroke-width:17"/><circle cx=90 cy=90 r=${r} transform="rotate(-90 90 90)" style="fill:none;stroke:${x.c};stroke-width:17;stroke-linecap:round;stroke-dasharray:${f.toFixed(1)} ${C.toFixed(1)}"/>`+(f>0?'':'').toString();if(f<=0)g=g.replace(/<circle[^>]*stroke-dasharray:0\.0 [^>]*\/>$/,'');
+  if(v>100){const f2=(Math.min(v,200)-100)/100*C;g+=`<circle cx=90 cy=90 r=${r} transform="rotate(-90 90 90)" style="fill:none;stroke:${x.c};stroke-width:17;stroke-linecap:round;filter:brightness(.8);stroke-dasharray:${f2.toFixed(1)} ${C.toFixed(1)}"/>`}});
+ const lab=day==t?'Today':day?'Last logged, '+md(day):'Today';
+ return`<div class=row style="flex-wrap:nowrap;gap:14px"><svg viewBox="0 0 180 180" style="width:46%;max-width:170px;flex:none" role="img" aria-label="Activity rings">${g}</svg><div style="flex:1"><div class=mut style="font-size:.82rem">${lab}</div>${R.map(x=>`<div style="margin:6px 0"><span class=mut style="font-size:.85rem">${x.n}</span><b class=o style="display:block;font-size:1.45rem;color:${x.c}">${x.val==null?'–':x.val.toLocaleString()}<small style="font-size:.95rem"> / ${x.goal} ${x.u}</small></b></div>`).join('')}</div></div>
+ <div class=mut>${day?`7-day average: ${R.map(x=>x.n+' '+(x.avg??0)+'%').join(' · ')}. Updates each time you sync Apple Health.`:'Run Sync Apple Health or enter your Fitness numbers on the Today tab.'}</div>`}
 function prBoard(){
  const best={},first={},recent=addD(today(),-14);
  Object.keys(S.logs).sort().forEach(k=>Object.values(S.logs[k].ex||{}).forEach(o=>(o.s||[]).forEach(s=>{if(!s)return;const w=num(s[0]),r=num(s[1]);if(!w||!r)return;
@@ -1662,7 +1666,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.21.1317',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.21.1320',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
