@@ -4,7 +4,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);padding-top:env(saf
 .top{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto;padding:10px 14px 4px}
 .top h1{font-size:clamp(1.15rem,5.2vw,1.55rem);white-space:nowrap}
 .top h1 b{color:var(--ac)}
-#sync{margin-left:auto;font-size:.8rem;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#sync{margin-left:auto;background:none;border:0;cursor:pointer;padding:6px 4px;font-family:inherit;font-size:.8rem;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
 #sync i{width:9px;height:9px;border-radius:50%;background:var(--mut);display:inline-block}
 #sync.ok i{background:var(--ok)}#sync.saving i{background:var(--amb)}#sync.err i{background:var(--red)}
 .vb{height:40px;padding:0 12px;border:1px solid var(--bd);background:var(--card);border-radius:6px;cursor:pointer;font:600 .85rem Barlow,sans-serif;white-space:nowrap;flex:none}
@@ -16,7 +16,7 @@ nav button.on{color:var(--ink);border-color:var(--ac)}
 main{max-width:760px;margin:0 auto;padding:12px 14px 190px}
 </style>
 <header>
-<div class="top"><h1 id="brand">Ryan’s <b>Training</b> Log</h1><span id="sync" title="Your log saves automatically in this browser"><i></i><span>Starting</span></span><button class="vb" id="vbtn">Phone view</button><button class="ib" id="fs" aria-label="Full screen">⛶</button></div>
+<div class="top"><h1 id="brand">Ryan’s <b>Training</b> Log</h1><button id="sync" title="Where your log is saved. Tap to sync."><i></i><span>Saved on this device</span></button><button class="vb" id="vbtn">Phone view</button><button class="ib" id="fs" aria-label="Full screen">⛶</button></div>
 <nav aria-label="Sections"><button data-tab="t" class="on">Today</button><button data-tab="p">Progress</button><button data-tab="n">Fuel</button><button data-tab="r">Report</button><button data-tab="s">Setup</button></nav>
 <div id="fsn" hidden style="max-width:760px;margin:0 auto;padding:4px 14px 8px;font-size:.9rem;color:var(--mut)">Full screen isn't available here. On an iPhone or iPad, tap Share, then Add to Home Screen.</div>
 </header>
@@ -293,59 +293,116 @@ function norm(){
 }
 norm();
 
-/* ---------- account sync: one settings document plus one document per month ---------- */
-const CFG=['plan','lbs','age','goal','rest','tips','locs','set','meds'];
-function parts(){
- const p={cfg:{}};CFG.forEach(k=>{if(S[k]!==undefined)p.cfg[k]=S[k]});
- const m=ym=>p['m-'+ym]||(p['m-'+ym]={logs:{},nut:{},body:[]});
- for(const k in S.logs)if(/^\d{4}-\d\d-\d\d$/.test(k))m(k.slice(0,7)).logs[k]=S.logs[k];
- for(const k in S.nut)if(/^\d{4}-\d\d-\d\d$/.test(k))m(k.slice(0,7)).nut[k]=S.nut[k];
- S.body.forEach(b=>m(b.d.slice(0,7)).body.push(b));
- return p}
-let META={ts:{}};try{const x=JSON.parse(localStorage.getItem(KM));if(x&&x.ts)META=x}catch(e){}
-let LAST={};
-function snapLast(){const p=parts();LAST={};for(const id in p)LAST[id]=JSON.stringify(p[id])}
-snapLast();
-for(const id in LAST)if(!META.ts[id])META.ts[id]=1;
-const DIRTY=new Set(),REMOTE={};
-let COL=null,FIRST=false,pushT=0,pushing=false,PEND=false;
-function persistLocal(){try{localStorage.setItem(K,JSON.stringify(S));localStorage.setItem(KM,JSON.stringify(META))}catch(e){}}
+/* ---------- saving: this browser first, then Google Drive when sync is on ----------
+   Uses RV-1's Google app ID and the same private app folder in Drive.
+   Everything is split into small "cells" (one per day per field, one per setting) with a time stamp,
+   so two devices editing the same day keep both changes. Files: training-log-cfg.json and one per year. */
+const GS_CLIENT='132078323168-6jojlcci9ugsrtoo291b06lm0vi5s2rl.apps.googleusercontent.com',GS_SCOPE='https://www.googleapis.com/auth/drive.appdata',GS_PRE='training-log-',KG='saltIron.gs';
+const LOCAL_SET=['view','size','col','awake','theme'];
+let PEND=false;
+function persistLocal(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function cells(){const c={};
+ for(const d in S.logs){if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;const l=S.logs[d]||{};
+  for(const f in l){if(f=='ex'){for(const id in (l.ex||{}))c[`d/${d}/ex/${id}`]=l.ex[id]}else c[`d/${d}/${f}`]=l[f]}}
+ for(const d in S.nut)if(/^\d{4}-\d\d-\d\d$/.test(d))c[`n/${d}`]=S.nut[d];
+ S.body.forEach(b=>{if(/^\d{4}-\d\d-\d\d$/.test(b.d))c[`b/${b.d}`]=b.v});
+ ['plan','lbs','age','goal','rest','tips','locs','meds'].forEach(k=>{if(S[k]!==undefined)c['c/'+k]=S[k]});
+ const st={};for(const k in S.set)if(!LOCAL_SET.includes(k))st[k]=S.set[k];c['c/set']=st;
+ return c}
+const jmap=c=>{const o={};for(const k in c)o[k]=JSON.stringify(c[k]);return o};
+const grp=k=>k[0]=='c'?'cfg':k.slice(2,6);
+let G={on:false,ts:{},tomb:{},seen:{},dirty:[],last:0,synced:false};
+try{const x=JSON.parse(localStorage.getItem(KG));if(x&&x.ts)G=Object.assign(G,x)}catch(e){}
+let CELLS=jmap(cells());
+for(const k in CELLS)if(!G.ts[k])G.ts[k]=1;
+const storeG=()=>{try{localStorage.setItem(KG,JSON.stringify(G))}catch(e){}};
+storeG();
+function mark(k){const g=grp(k);if(!G.dirty.includes(g))G.dirty.push(g)}
+let gsTimer=0;
 function save(){
- const p=parts(),now=Date.now();
- for(const id in p){const j=JSON.stringify(p[id]);if(j!==LAST[id]){LAST[id]=j;META.ts[id]=now;DIRTY.add(id)}}
- for(const id in LAST)if(!(id in p)){delete LAST[id];META.ts[id]=now;DIRTY.add(id)}
- persistLocal();
- if(COL&&FIRST){setSync('saving');clearTimeout(pushT);pushT=setTimeout(push,700)}}
-async function push(){
- if(pushing||!COL)return;pushing=true;let bad=null;
- try{while(DIRTY.size){const id=[...DIRTY][0];DIRTY.delete(id);
-  const p=parts(),v=p[id]||(id=='cfg'?{}:{logs:{},nut:{},body:[]}),u=META.ts[id]||Date.now();
-  try{await COL.doc(id).set({u,v:clone(v)});REMOTE[id]=u}
-  catch(e){bad=e&&e.code;if(bad!='invalid_argument')DIRTY.add(id);break}}}
- finally{pushing=false}
- if(bad=='quota_exceeded')setSync('err','Account storage full');
- else if(bad){setSync('err','Not synced yet');if(DIRTY.size)setTimeout(push,8000)}
- else setSync(DIRTY.size?'saving':'ok')}
-function applyPart(id,v){
- v=clone(v)||{};
- if(id=='cfg'){CFG.forEach(k=>{if(k in v)S[k]=v[k]});norm();applySet();return}
- if(!id.startsWith('m-'))return;const ym=id.slice(2);
- for(const k in S.logs)if(k.startsWith(ym))delete S.logs[k];
- for(const k in S.nut)if(k.startsWith(ym))delete S.nut[k];
- S.body=S.body.filter(b=>!b.d.startsWith(ym));
- Object.assign(S.logs,v.logs||{});Object.assign(S.nut,v.nut||{});S.body.push(...(v.body||[]).filter(b=>b&&b.d))}
-function onRemote(snap){let ch=false;
- snap.docs.forEach(d=>{const x=d.data();if(!x)return;const u=+x.u||0;REMOTE[d.id]=u;
-  if(u>(META.ts[d.id]||0)&&!DIRTY.has(d.id)){applyPart(d.id,x.v);META.ts[d.id]=u;ch=true}});
- if(ch){persistLocal();snapLast();softRender()}}
-function setSync(k,txt){const el=$('#sync');el.className=k;
- el.querySelector('span').textContent=txt||({ok:'Synced',saving:'Saving…',wait:'Connecting…',slow:'Sync is slow',local:'Saved on this device',err:'Not synced yet'})[k]||'';
- if(tab=='s'){const n=$('#synctxt');if(n)n.textContent=syncText()}}
-function syncText(){const k=$('#sync').className;
- return k=='local'?'Your log is saved inside this browser on this device. Each browser and device keeps its own copy, so use Download backup below to keep a safe copy or to move your log to another device (open the file there, then Restore).'
- :k=='err'?'Changes are saved on this device and will sync to your account when the connection is back.'
- :'Your log saves to your Claude account, so your phone, iPad and computer all show the same log. A copy also stays on each device so it opens instantly.'}
-function connect(){setSync('local')}
+ persistLocal();const c=cells(),now=Date.now();let ch=false;
+ for(const k in c){const j=JSON.stringify(c[k]);if(j!==CELLS[k]){CELLS[k]=j;G.ts[k]=now;delete G.tomb[k];mark(k);ch=true}}
+ for(const k in CELLS)if(!(k in c)){delete CELLS[k];G.ts[k]=now;G.tomb[k]=1;mark(k);ch=true}
+ if(ch){storeG();if(G.on){syncUI();clearTimeout(gsTimer);gsTimer=setTimeout(()=>gsValid()&&gsSync(),2500)}}}
+function applyCell(k,v){const p=k.split('/');
+ if(p[0]=='d'){const d=p[1];
+  if(v==null){const l=S.logs[d];if(!l)return;if(p[2]=='ex'){if(l.ex){delete l.ex[p[3]];if(!Object.keys(l.ex).length)delete l.ex}}else delete l[p[2]];if(!Object.keys(l).length)delete S.logs[d];return}
+  const l=S.logs[d]||(S.logs[d]={});if(p[2]=='ex')(l.ex||(l.ex={}))[p[3]]=v;else l[p[2]]=v}
+ else if(p[0]=='n'){if(v==null)delete S.nut[p[1]];else S.nut[p[1]]=v}
+ else if(p[0]=='b'){S.body=S.body.filter(b=>b.d!=p[1]);if(v!=null)S.body.push({d:p[1],v})}
+ else if(p[0]=='c'){if(p[1]=='set'){if(v&&typeof v=='object')Object.assign(S.set,v)}else if(v!=null)S[p[1]]=v}}
+
+/* Google sign-in, same flow as RV-1: one tap per session reconnects */
+let gsToken=null,gsExp=0,gsBusy=false,gsErr='',gsWait=0;
+try{const t=JSON.parse(sessionStorage.getItem('tl_gstok'));if(t&&t.e>Date.now()){gsToken=t.t;gsExp=t.e}}catch(e){}
+const gsHosted=()=>/^https?:$/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.hostname)||window.__gsTest;
+const gsValid=()=>!!gsToken&&Date.now()<gsExp-60e3;
+function gsLoad(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=res;sc.onerror=()=>rej(new Error('load'));document.head.append(sc)})}
+async function gsAuth(prompt){await gsLoad();
+ return new Promise((res,rej)=>{const c=google.accounts.oauth2.initTokenClient({client_id:GS_CLIENT,scope:GS_SCOPE,
+  callback:r=>{clearTimeout(gsWait);if(r.error){rej(r);return}
+   try{if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,GS_SCOPE)){rej({error:'scope'});return}}catch(e){}
+   gsToken=r.access_token;gsExp=Date.now()+(r.expires_in||3600)*1000;try{sessionStorage.setItem('tl_gstok',JSON.stringify({t:gsToken,e:gsExp}))}catch(e){}res()},
+  error_callback:e=>{clearTimeout(gsWait);rej(e)}});
+  gsWait=setTimeout(()=>rej({error:'noreply'}),120e3);c.requestAccessToken({prompt})})}
+async function gsFetch(url,opts={}){const r=await fetch(url,{...opts,headers:{...(opts.headers||{}),Authorization:'Bearer '+gsToken}});
+ if(r.status==401){gsToken=null;throw new Error('auth')}
+ if(!r.ok){let why='';try{why=(await r.json()).error.errors[0].reason||''}catch(e){}throw new Error('http '+r.status+(why?' '+why:''))}
+ return r}
+async function gsConnect(){if(!gsHosted()){gsErr='Google sync works on the website, not a file opened from your computer.';syncUI();return}
+ gsErr='';syncUI();
+ try{await gsAuth(G.on?'':'consent');G.on=true;storeG();await gsSync()}
+ catch(e){const c=e&&(e.error||e.type||e.message);
+  gsErr=c=='scope'?'Google didn’t give the log access to its Drive folder. Sign in again and, on the Google screen, tick the box to let it see and save its own app data.'
+  :c=='popup_closed'||c=='popup_closed_by_user'?'':c=='popup_failed_to_open'?'Your browser blocked the Google window. Allow pop-ups for this site and try again.'
+  :c=='noreply'?'Google didn’t answer. Try again.':'Couldn’t sign in to Google ('+(c||'unknown')+').';syncUI()}}
+async function gsSync(){
+ if(gsBusy||!gsValid()){syncUI();return}gsBusy=true;gsErr='';syncUI();
+ try{
+  const q=encodeURIComponent(`name contains '${GS_PRE}'`);
+  const list=((await(await gsFetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name,modifiedTime)&pageSize=1000`)).json()).files||[]).filter(f=>/^training-log-(cfg|\d{4})\.json$/.test(f.name));
+  const ids={},have=new Set();let got=false;
+  for(const f of list){ids[f.name]=f.id;have.add(f.name);if(G.seen[f.name]===f.modifiedTime)continue;
+   const r=await(await gsFetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).json(),g=f.name.slice(GS_PRE.length,-5),rc=r.cells||{};
+   for(const k in rc){const x=rc[k],lt=G.ts[k]||0;
+    /* newer wins; on a device's first sync, Drive wins ties so a fresh install never replaces it */
+    if(x.t>lt||(!G.synced&&x.t==lt)){applyCell(k,x.v==null?null:clone(x.v));G.ts[k]=x.t;if(x.v==null)G.tomb[k]=1;else delete G.tomb[k];got=true}
+    else if(x.t<lt)mark(k)}
+   for(const k in G.ts)if(grp(k)==g&&!(k in rc))mark(k);
+   G.seen[f.name]=f.modifiedTime}
+  for(const k in G.ts)if(!have.has(GS_PRE+grp(k)+'.json'))mark(k);
+  if(got){norm();applySet();persistLocal();CELLS=jmap(cells());for(const k in CELLS)if(!G.ts[k])G.ts[k]=1}
+  const c=cells();
+  for(const g of [...G.dirty]){const name=GS_PRE+g+'.json',out={};
+   for(const k in G.ts)if(grp(k)==g)out[k]={t:G.ts[k],v:(k in c)?c[k]:null};
+   const body=JSON.stringify({app:'Training Log',v:1,saved:new Date().toISOString(),cells:out});let res;
+   if(ids[name])res=await gsFetch(`https://www.googleapis.com/upload/drive/v3/files/${ids[name]}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});
+   else{const b='tl'+Date.now(),meta=JSON.stringify({name,parents:['appDataFolder']});
+    res=await gsFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`})}
+   const j=await res.json();G.seen[name]=j.modifiedTime;ids[name]=j.id;G.dirty=G.dirty.filter(x=>x!=g)}
+  G.synced=true;G.last=Date.now();storeG();if(got)softRender()
+ }catch(e){const m=String(e&&e.message||e||'');
+  if(m!='auth')gsErr=/403/.test(m)?'Google Drive refused the log ('+m+'). If this is a work or school Google account, its admin may block apps like this; use your personal Gmail.'
+   :/Failed to fetch|NetworkError|Load failed/i.test(m)?'This device couldn’t reach Google Drive. Your changes are saved here and will sync when it can.'
+   :'Couldn’t reach Google Drive just now ('+m+'). Tap the sync light to try again.'}
+ gsBusy=false;syncUI()}
+function gsOff(){G.on=false;storeG();gsToken=null;try{sessionStorage.removeItem('tl_gstok')}catch(e){}try{google.accounts.oauth2.revoke&&0}catch(e){}syncUI();if(tab=='s')renderS()}
+function syncState(){if(!gsHosted())return['local','Saved on this device'];if(!G.on)return['local','Saved on this device'];
+ if(gsErr)return['err','Sync error'];if(gsBusy)return['saving','Syncing…'];
+ if(gsValid())return[G.dirty.length?'saving':'ok',G.dirty.length?'Saving…':'Synced '+(G.last?new Date(G.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'')];
+ return['saving','Tap to sync']}
+function syncUI(){const el=$('#sync');if(!el)return;const[k,txt]=syncState();el.className=k;el.querySelector('span').textContent=txt;
+ if(tab=='s'){const n=$('#synctxt');if(n)n.innerHTML=syncText()}}
+function syncText(){
+ if(!gsHosted())return'Your log is saved in this browser. Google sync works when you open the log from its web address, rvannederynen18.github.io/ryans-training-log/.';
+ if(!G.on)return`Right now your log is saved only in this browser, so each device has its own copy.<div class=row style="margin-top:10px"><button class=btn id=gsc>Sign in to Google sync</button></div><div class=mut style="margin-top:8px">Uses the same Google sign-in as RV-1. Your log is saved privately in a hidden app folder in your Google Drive, so every device you sign in on shows the same log. The first time on each device, what’s already in Drive is kept.</div>`;
+ return`${gsErr?`<b style="color:var(--red)">${esc(gsErr)}</b><br>`:''}Sync is on. Every change saves to your Google Drive a few seconds later, and other devices pick it up when you open the log. ${gsValid()?'':'Tap the sync light at the top (or Sync now) once each session to reconnect to Google.'}<div class=row style="margin-top:10px"><button class=btn id=gss>Sync now</button><button class="btn alt" id=gso>Turn off sync</button></div><div class=mut style="margin-top:8px">${G.last?'Last synced '+new Date(G.last).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. ':''}Turning sync off keeps your log on this device and in Drive.</div>`}
+function connect(){syncUI();if(G.on&&gsValid())setTimeout(gsSync,800);
+ setInterval(()=>{if(G.on&&gsValid()&&!document.hidden)gsSync();else syncUI()},5*60e3);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G.on&&gsValid())gsSync()})}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id=='sync'){if(!G.on){tab='s';render();scrollTo(0,0)}else if(gsValid())gsSync();else gsConnect()}
+ if(t.id=='gsc')gsConnect();if(t.id=='gss')gsValid()?gsSync():gsConnect();if(t.id=='gso'&&sure(t,'Tap again to turn off'))gsOff()});
 
 /* ---------- view state ---------- */
 let tab='t',cd=today(),exSel='',nd=today(),rg=8,pw=mon(today()),rrg=0;
@@ -774,7 +831,7 @@ function renderS(){
  <div class=card><h3>Backup and export</h3><div class=mut>Keep a copy now and then. The CSV has one row per day for spreadsheets or other systems.</div><div class=row style="margin:10px 0"><button class=btn id=bjson>Download backup</button><button class="btn alt" id=bcsv>Download CSV</button><button class="btn alt" id=bk>Show backup text</button></div>
  <h4 style="margin-top:12px">Restore or bring in your old log</h4><div class=mut>In the old version: Setup → Show backup, copy the text, then paste it here. Or choose a backup file.</div><textarea id=bt style="min-height:100px" placeholder="Paste backup text here" aria-label="Backup text"></textarea><div class=row style="margin-top:8px"><button class=btn id=rs>Restore from text</button><label class="btn alt" style="cursor:pointer">Choose file<input type=file id=rf accept=".json,.txt,application/json,text/plain" hidden></label><button class="x" id=bcp>Copy text</button><span id=rsm class=mut></span></div></div>
  <div class=card><h3>Safety</h3><div style="margin-top:4px">Avoid heavy deadlifts, medicine-ball slams, battle ropes and jump rope until your surgeon or PT clears them. New bowel or bladder control problems, saddle numbness or rapidly worsening leg weakness need urgent medical attention.</div></div>
- <div class=card><button class="btn alt" id=wipe style="border-color:var(--red);color:var(--red)">Erase all data</button></div></div>`}
+ <div class=card><div class=mut style="margin-bottom:8px">${G.on?"Sync is on, so this erases your log on every signed-in device and in Google Drive.":"Erases everything saved in this browser."}</div><button class="btn alt" id=wipe style="border-color:var(--red);color:var(--red)">Erase all data</button></div></div>`}
 function csv(){const cols=['date','day','location','lifting_sets','volume_lb','walk_min','walk_mi','stretch_min','pain','tingling','notes','sick','illness','morning_hr','bp_sys','bp_dia','mood_avg','steps','move_cal','exercise_min','stand_hrs','body_weight_lb','nutrition_score','sleep_hours','sleep_quality','meds_taken','symptom_areas','hr_bp_notes'];
  const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const ks=[...new Set([...Object.keys(S.logs),...S.body.map(b=>b.d),...Object.keys(S.nut)])].sort();
