@@ -1318,7 +1318,7 @@ function csv(){const cols=['date','day','workout','skipped','skip_reasons','skip
  const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const ks=[...new Set([...Object.keys(S.logs),...S.body.map(b=>b.d),...Object.keys(S.nut)])].sort();
  const rows=ks.map(k=>{const l=S.logs[k]||{},a=l.act||{};let sets=0,vol=0;Object.values(l.ex||{}).forEach(o=>(o.s||[]).forEach(s=>{if(s&&num(s[1])){sets++;vol+=num(s[0])*num(s[1])}}));const am=(l.hr||[]).find(x=>x.c=='Morning'),bp=(l.bp||[])[0],b=S.body.find(x=>x.d==k),n=S.nut[k];
-  return[k,dayName(k),TTL[planDay(k)],l.skip?(l.skip.mode=='shift'?'shifted':'missed'):'',l.skip?(l.skip.r||[]).join('; '):'',l.skip?l.skip.n:'',l.loc,sets||'',vol||'',l.walk||'',l.walkmi||'',l.st?l.st*15:'',l.pain,l.tingle,l.note,l.sick?'yes':'',l.sick?(l.sick.t||[]).join('; '):'',am?am.b:'',bp?bp.s:'',bp?bp.d:'',av((l.mood||[]).map(m=>m.v),1)??'',a.steps,a.mv,a.ex,a.st,b?b.v:'',n?n.filter(Boolean).length:'',l.hrh??'',l.hrl??'',(l.sleep||{}).h,(l.sleep||{}).q?SLQ[l.sleep.q-1]:'',Object.keys(l.meds||{}).filter(m=>l.meds[m]).join('; '),REG.filter(([id])=>(l.map||{})[id]).map(([id,nm])=>nm+' '+SYM[l.map[id]][0].toLowerCase()).join('; '),[...(l.hr||[]),...(l.bp||[])].map(noteTxt).filter(Boolean).join('; ')].map(q).join(',')});
+  return[k,dayName(k),TTL[planDay(k)],l.skip?(l.skip.mode=='shift'?'shifted':'missed'):'',l.skip?(l.skip.r||[]).join('; '):'',l.skip?l.skip.n:'',l.loc,sets||'',vol||'',l.walk||'',l.walkmi||'',l.st?l.st*15:'',l.pain,l.tingle,l.note,l.sick?'yes':'',l.sick?(l.sick.t||[]).join('; '):'',am?am.b:'',bp?bp.s:'',bp?bp.d:'',av((l.mood||[]).map(m=>m.v),1)??'',a.steps,a.mv,a.ex,a.st,b?b.v:'',n?n.filter(Boolean).length:'',l.hrh??'',l.hrl??'',(l.sleep||{}).h,(l.sleep||{}).q?SLQ[l.sleep.q-1]:'',Object.keys(l.meds||{}).filter(m=>l.meds[m]).join('; '),REG.filter(([id])=>(l.map||{})[id]).map(([id,nm])=>nm+' '+SYM[l.map[id]][0].toLowerCase()).join('; '),[...(l.hr||[]).filter(x=>x.src!='health'),...(l.bp||[])].map(noteTxt).filter(Boolean).join('; ')].map(q).join(',')});
  return[cols.join(','),...rows].join('\n')}
 function restore(txt){try{const x=JSON.parse(txt);if(x&&x.logs&&x.plan){S=Object.assign(blank(),x);norm();save();applySet();return true}}catch(e){}return false}
 
@@ -1344,13 +1344,14 @@ function repSpec(from){
  const by={};G.hr.forEach(x=>(by[x.c]=by[x.c]||[]).push(num(x.b)));
  if(G.hrr.length){H('Daily heart rate range (bpm)');const his=G.hrr.map(x=>x.hi).filter(v=>v!=null),los=G.hrr.map(x=>x.lo).filter(v=>v!=null);P((his.length?`Highs average ${av(his)}, highest ${Math.max(...his)}. `:'')+(los.length?`Lows average ${av(los)}, lowest ${Math.min(...los)}.`:''));Ch({type:'line',labels:G.hrr.map(x=>md(x.d)),series:[{name:'High',data:G.hrr.map(x=>x.hi),c:PC.c},{name:'Low',data:G.hrr.map(x=>x.lo),c:PC.a}],zero:false,span:1});Tb(['Date','High','Low'],G.hrr.slice(-21).map(x=>[fd(x.d),x.hi??'',x.lo??'']))}H('Heart rate by check-in (bpm)');
  if(G.hr.length)Tb(['Check-in','Readings','Average','Low','High'],HRC.filter(c=>by[c]).map(c=>[c,by[c].length,av(by[c]),Math.min(...by[c]),Math.max(...by[c])]));else P('No readings in this range.');
- const nr=[...G.hr.filter(x=>noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.b+' bpm',c:x.c,n:noteTxt(x)})),...G.bp.filter(x=>noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.s+'/'+x.dia,c:x.c,n:noteTxt(x)}))].sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1);
+ const nr=[...G.hr.filter(x=>x.src!='health'&&noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.b+' bpm',c:x.c,n:noteTxt(x)})),...G.bp.filter(x=>noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.s+'/'+x.dia,c:x.c,n:noteTxt(x)}))].sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1);
  if(nr.length){H('Heart rate and blood pressure notes');Tb(['Date','Time','Reading','Check-in','Note'],nr.slice(-25).map(x=>[fd(x.d),x.t,x.v,x.c,x.n]))}
  const bk=[...new Set(G.bp.map(x=>x.d))];H('Blood pressure (mmHg)');
  if(G.bp.length){P(`Average ${av(G.bp.map(x=>num(x.s)))}/${av(G.bp.map(x=>num(x.dia)))} over ${G.bp.length} readings.`);Ch({type:'line',labels:bk.map(md),series:[{name:'Systolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.s)))),c:PC.c},{name:'Diastolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.dia)))),c:PC.a}],zero:false});Tb(['Date','Time','BP','Pulse','Check-in'],G.bp.slice(-20).map(x=>[fd(x.d),x.t,x.s+'/'+x.dia,x.p||'',x.c]))}else P('No readings in this range.');
  const tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));H('Mood and energy');
  if(G.mood.length){P(`Average ${av(G.mood.map(m=>m.v),1)} out of 5 over ${G.mood.length} check-ins. `+Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]+' ('+x[1]+')').join(', '));Tb(['Date','Time','Mood','Tags and notes'],G.mood.slice(-15).map(m=>[fd(m.d),m.t,m.v+'/5',(m.g||[]).join(', ')+(m.n?': '+m.n:'')]))}else P('No check-ins in this range.');
  H('Daily activity (Apple Fitness)');
+ if(G.act.length){const m=f=>av(G.act.map(a=>hasV(a[f])?num(a[f]):null).filter(v=>v!=null));const parts=[[m('steps'),' steps'],[m('mv'),' Move cal'],[m('ex'),' exercise min'],[av(G.act.map(a=>hasV(a.mi)?num(a.mi):null).filter(v=>v!=null),1),' mi']].filter(x=>x[0]!=null).map(x=>x[0].toLocaleString()+x[1]);if(parts.length)P(`Daily average over ${G.act.length} day${G.act.length>1?'s':''}: ${parts.join(', ')}. Goals: ${S.set.gmv} Move cal, ${S.set.gex} exercise min.`)}
  if(G.act.length)Tb(['Date','Steps','Miles','Move','Exercise',...(STAND()?['Stand']:[])],G.act.slice(-21).map(a=>[fd(a.d),a.steps??'',a.mi??'',a.mv??'',a.ex??'',...(STAND()?[a.st??'']:[])]));else P('No activity in this range.');
  const lk=Object.keys(G.loc);H('Where I trained');
  if(lk.length)Tb(['Location','Workouts','Share'],lk.map(x=>[x,G.loc[x],Math.round(G.loc[x]/G.ld*100)+'%']));else P('No workouts in this range.');
@@ -1666,7 +1667,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.21.1320',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.21.1322',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
