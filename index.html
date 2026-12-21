@@ -1450,7 +1450,7 @@ function healthImport(raw){
  put('steps',hNum(L.steps)!=null?Math.round(hNum(L.steps)):null,'steps');
  put('mi',mi!=null?Math.round(mi*100)/100:null,'distance');
  put('mv',mv!=null?Math.round(mv):null,'Move');
- put('ex',hNum(L.ex)!=null?Math.round(hNum(L.ex)):null,'Exercise');
+ {const e=hNum(L.ex);if(e!=null&&e>480){warn.push(`<b>ex=</b> came through as ${Math.round(e)} minutes, which can’t be right, so it wasn’t saved. In the Shortcut, tap the bubble after ex=, then Reveal Action: it should highlight Exercise Minutes.`)}else put('ex',e!=null?Math.round(e):null,'Exercise')}
  put('st',hNum(L.st)!=null?Math.round(hNum(L.st)):null,'Stand');
  /* Health sent the line with no number (nothing recorded yet today): clear an old number that came from Health */
  [['steps','steps'],['mi','distance'],['mv','Move'],['ex','Exercise'],['st','Stand']].forEach(([k,lab])=>{if(k in L&&hNum(L[k])==null&&from.has(k)&&hasV(a[k])){delete a[k];from.delete(k);done.push(lab+' cleared')}});
@@ -1461,7 +1461,7 @@ function healthImport(raw){
  save();return{ds,done,kept,warn}}
 /* clean up a bad import from before the safeguard: Exercise from Health that equals Move */
 function healthClean(){let ch=false;for(const d in S.logs){const a=(S.logs[d]||{}).act;
- if(a&&Array.isArray(a._h)&&a._h.includes('ex')&&hasV(a.ex)&&String(a.ex)===String(a.mv)){delete a.ex;a._h=a._h.filter(k=>k!='ex');ch=true}}
+ if(a&&Array.isArray(a._h)&&a._h.includes('ex')&&hasV(a.ex)&&(String(a.ex)===String(a.mv)||num(a.ex)>480)){delete a.ex;a._h=a._h.filter(k=>k!='ex');ch=true}}
  if(ch)save()}
 function checkHealthHash(){
  const m=location.hash.match(/^#health=(.*)$/s);if(!m)return;
@@ -1662,7 +1662,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.21.1313',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.21.1317',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
