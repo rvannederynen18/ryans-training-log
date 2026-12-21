@@ -1020,6 +1020,10 @@ function healthImport(raw){
  const r=hNum(L.rhr);
  if(r!=null&&r>=25&&r<=200){l.hr=(l.hr||[]).filter(x=>!(x.src=='health'&&x.c=='Resting (Watch)'));l.hr.push({t:'06:00',b:Math.round(r),c:'Resting (Watch)',src:'health',n:'From Apple Health'});sortT(l.hr);done.push('resting heart rate')}
  save();return{ds,done,kept,warn}}
+/* clean up a bad import from before the safeguard: Exercise from Health that equals Move */
+function healthClean(){let ch=false;for(const d in S.logs){const a=(S.logs[d]||{}).act;
+ if(a&&Array.isArray(a._h)&&a._h.includes('ex')&&hasV(a.ex)&&String(a.ex)===String(a.mv)){delete a.ex;a._h=a._h.filter(k=>k!='ex');ch=true}}
+ if(ch)save()}
 function checkHealthHash(){
  const m=location.hash.match(/^#health=(.*)$/s);if(!m)return;
  let raw='';try{raw=decodeURIComponent(m[1])}catch(e){raw=m[1]}
@@ -1241,7 +1245,7 @@ let STORE_OK=true;try{localStorage.setItem('__t','1');STORE_OK=localStorage.getI
 
 /* ---------- start ---------- */
 document.head.insertAdjacentHTML('beforeend','<style>'+REPCSS+'</style>');
-S.set.view=S.set.view||'auto';LM=isPC();applyView();applySet();render();tshow();connect();vlabel();setTimeout(checkUpdate,1500);checkHealthHash();
+S.set.view=S.set.view||'auto';LM=isPC();applyView();applySet();healthClean();render();tshow();connect();vlabel();setTimeout(checkUpdate,1500);checkHealthHash();
 if(!STORE_OK)banner('<span>This browser isn’t letting the log save. Entries will disappear when the page closes. Allow site data for this site in your browser settings, or turn off private browsing.</span>');
 
 }
