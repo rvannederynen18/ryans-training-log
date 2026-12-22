@@ -222,11 +222,11 @@ const PRE=['Before workout','Before walk'],POST=['After workout','After walk'];
 const FACES=[['😣','Awful'],['🙁','Bad'],['😐','Okay'],['🙂','Good'],['😄','Great']];
 const MTAGS=['Energetic','Sluggish','Tired','Sore','Stiff','Strong','Focused','Foggy','Calm','Stressed','Motivated','Achy'];
 const MCTX=['Morning','Midday','Evening','Before workout','After workout'];
-const RTAG=['Anxious','Stressed','Sleepy','Just woke up','After coffee','After stairs','After a meal','In pain','Sick','Relaxed'];
+const RTAG=['Anxious','Stressed','Sleepy','Just woke up','After coffee','After stairs','After a meal','Tight','Sick','Relaxed'];
 const SLQ=['Poor','Fair','OK','Good','Great'];
 const REG=[['lb','Low back'],['lbt','Left buttock'],['rbt','Right buttock'],['lth','Left thigh'],['rth','Right thigh'],['lca','Left calf'],['rca','Right calf'],['lft','Left foot'],['rft','Right foot']];
-const SYM={p:['Pain','var(--red)'],t:['Tingling or numb','var(--amb)'],b:['Both','#8b5cf6']};
-const SKIPR=['Sick','Too sore','Pain flare-up','Work','Travel','Tired','Family','Weather','Other'];
+const SYM={p:['Tightness','var(--red)'],t:['Numbness','var(--amb)'],b:['Both','#8b5cf6']};
+const SKIPR=['Sick','Too sore','Tightness flare-up','Work','Travel','Tired','Family','Weather','Other'];
 const planDay=ds=>((S.logs[ds]||{}).as)||dayName(ds);
 const fmtT=t=>{const m=/^(\d\d?):(\d\d)/.exec(t||'');if(!m)return t||'';const h=+m[1];return(h%12||12)+':'+m[2]+(h<12?' AM':' PM')};
 const STAND=()=>Object.values(S.logs).some(l=>l&&l.act&&hasV(l.act.st));
@@ -469,11 +469,11 @@ function stat(l,ds){
   walk:num(l.walk),st:(l.st||0)*15,
   wsTxt:(num(l.walk)||(l.st||0))?(num(l.walk)?num(l.walk)+' min walk'+(l.walkmi?' ('+l.walkmi+' mi)':''):'No walk yet')+' · '+((l.st||0)*15)+' min stretch':'Walk and 15-minute stretch blocks',
   bodyOk:hasV(l.pain)||!!l.tingle||Object.keys(l.map||{}).length>0,
-  bodyTxt:hasV(l.pain)||l.tingle?['Pain '+(hasV(l.pain)?l.pain+'/10':'–'),l.tingle?'tingling '+l.tingle.toLowerCase():'',Object.keys(l.map||{}).length?Object.keys(l.map).length+' area'+(Object.keys(l.map).length>1?'s':'')+' marked':''].filter(Boolean).join(' · '):'Pain, tingling and notes',
+  bodyTxt:hasV(l.pain)||l.tingle?['Tightness '+(hasV(l.pain)?l.pain+'/10':'–'),l.tingle?'numbness '+l.tingle.toLowerCase():'',Object.keys(l.map||{}).length?Object.keys(l.map).length+' area'+(Object.keys(l.map).length>1?'s':'')+' marked':''].filter(Boolean).join(' · '):'Tightness, numbness and notes',
   actOk:hasV(a.mv)||hasV(a.ex)||hasV(a.steps),
   actTxt:hasV(a.mv)||hasV(a.ex)||hasV(a.steps)?[hasV(a.steps)?num(a.steps).toLocaleString()+' steps':'',hasV(a.ex)?a.ex+' exercise min':'',hasV(a.mv)?a.mv+' cal':''].filter(Boolean).join(' · '):'Copy from the Fitness app at the end of the day'}}
 function tilesHTML(l){const s=stat(l,cd);
- const T=[['ci','Check-in',s.ci?s.ci+' logged':'–',s.ci>0],['wo','Lifts',s.sk?'Skipped':s.ex.length?s.done+'/'+s.ex.length:'Rest',s.ex.length&&!s.sk?s.done==s.ex.length:false],['ws','Walk',s.walk+' min',s.walk>=15],['ws','Stretch',s.st+' min',s.st>=15],['bd','Pain',hasV(l.pain)?l.pain+'/10':'–',s.bodyOk],['ac','Steps',hasV((l.act||{}).steps)?fmtN(num(l.act.steps)):'–',s.actOk]];
+ const T=[['ci','Check-in',s.ci?s.ci+' logged':'–',s.ci>0],['wo','Lifts',s.sk?'Skipped':s.ex.length?s.done+'/'+s.ex.length:'Rest',s.ex.length&&!s.sk?s.done==s.ex.length:false],['ws','Walk',s.walk+' min',s.walk>=15],['ws','Stretch',s.st+' min',s.st>=15],['bd','Tight',hasV(l.pain)?l.pain+'/10':'–',s.bodyOk],['ac','Steps',hasV((l.act||{}).steps)?fmtN(num(l.act.steps)):'–',s.actOk]];
  return T.map(t=>`<button class="tile ${t[3]?'done':''}" data-go=${t[0]}><b>${esc(t[2])}</b>${t[1]}</button>`).join('')}
 function sec(id,n,title,txt,ok,body){const c=!!S.set.col[id];
  return`<section class=sec id=s-${id}><button class=sh data-col=${id} aria-expanded="${!c}"><span class="n ${ok?'done':''}">${ok?'✓':n}</span><span><h3>${title}</h3><small id=st-${id}>${esc(txt)}</small></span><i>${c?'+':'−'}</i></button>${c?'':`<div class=sb>${body}</div>`}</section>`}
@@ -559,7 +559,7 @@ function tipHTML(e){if(!OPEN[e.id])return'';const T=TIPS[e.n.toLowerCase()],tp=S
 function walkHTML(l){return`<div class=sub><h4>Walk</h4><div class=row><input type=number inputmode=numeric data-k=walk value="${esc(l.walk||'')}" placeholder=min aria-label="Walk minutes"><span class=mut>min</span><input type=number inputmode=decimal data-k=walkmi value="${esc(l.walkmi||'')}" placeholder=mi aria-label="Walk distance in miles"><span class=mut>miles</span></div><div class=chips>${[15,20,30,45].map(v=>`<button class="chip ${l.walk==v?'on':''}" data-w=${v}>${v} min</button>`).join('')}</div></div>
  <div class=sub><h4>Stretching</h4><div class=mut>Tap a block for each 15 minutes.</div><div class=blocks>${[1,2,3,4].map(i=>`<button class="blk ${(l.st||0)>=i?'on':''}" data-st=${i} aria-label="${i*15} minutes">${i*15}</button>`).join('')}</div></div>`}
 
-function bodyHTML(l){return bodyMap(l.map||{})+`<div class=row><label>Pain 0–10 <select data-k=pain><option value="">–</option>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${hasV(l.pain)&&l.pain==i?'selected':''}>${i}</option>`).join('')}</select></label><label>Tingling <select data-k=tingle>${['','None','Mild','Worse'].map(t=>`<option value="${t}" ${l.tingle==t?'selected':''}>${t||'–'}</option>`).join('')}</select></label></div><textarea data-k=note placeholder="Notes: numbness, weakness, how it felt" aria-label="Symptom notes">${esc(l.note||'')}</textarea><div class="mut warn" style="margin-top:8px">Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.</div>`}
+function bodyHTML(l){return bodyMap(l.map||{})+`<div class=row><label>Tightness 0–10 <select data-k=pain><option value="">–</option>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${hasV(l.pain)&&l.pain==i?'selected':''}>${i}</option>`).join('')}</select></label><label>Numbness <select data-k=tingle>${['','None','Mild','Worse'].map(t=>`<option value="${t}" ${l.tingle==t?'selected':''}>${t||'–'}</option>`).join('')}</select></label></div><textarea data-k=note placeholder="Notes: tightness, numbness, weakness, how it felt" aria-label="Symptom notes">${esc(l.note||'')}</textarea><div class="mut warn" style="margin-top:8px">Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.</div>`}
 
 function actHTML(l){const a=l.act||{},R=[['Move','mv','cal','gmv'],['Exercise','ex','min','gex'],...(STAND()?[['Stand','st','hrs','gst']]:[])];
  return`<div class=mut>From the Summary tab of the Fitness app${isPC()?'':', or tap Sync Apple Health at the top'}.${(a._h||[]).length?' Boxes filled from Apple Health update each time you sync; anything you type stays.':''}</div>${R.map(r=>{const g=S.set[r[3]]||1,p=Math.min(100,Math.round(num(a[r[1]])/g*100));return`<div class=row style="margin-top:10px;flex-wrap:nowrap"><b style="width:74px;flex:none">${r[0]}</b><input type=number inputmode=numeric data-a=${r[1]} value="${esc(a[r[1]]??'')}" aria-label="${r[0]}"><span class=mut style="flex:none">/ ${g} ${r[2]}</span><div class=bar data-bar=${r[1]} style="flex:1"><i style="width:${p}%"></i></div></div>`}).join('')}
@@ -575,7 +575,7 @@ function bodySVG(fill,tipf,interactive){
  return`<svg viewBox="40 0 120 298" class=body role="img" aria-label="Body, seen from behind">${g}<text x=52 y=294 class=tk>L</text><text x=143 y=294 class=tk>R</text></svg>`}
 function bodyMap(m){
  const list=REG.filter(([id])=>m[id]).map(([id,n])=>n+': '+SYM[m[id]][0].toLowerCase());
- return`<div class=sub><h4>Where do you feel it?</h4><div class=bmap>${bodySVG(id=>m[id]?{c:SYM[m[id]][1]}:null,id=>m[id]?' – '+SYM[m[id]][0]:'',true)}<div><div class=mut>Seen from behind, so your left is on the left. Tap an area once for pain, twice for tingling or numbness, three times for both, and once more to clear it.</div>
+ return`<div class=sub><h4>Where do you feel it?</h4><div class=bmap>${bodySVG(id=>m[id]?{c:SYM[m[id]][1]}:null,id=>m[id]?' – '+SYM[m[id]][0]:'',true)}<div><div class=mut>Seen from behind, so your left is on the left. Tap an area once for tightness, twice for numbness, three times for both, and once more to clear it.</div>
  <div class=row style="gap:12px;margin-top:10px;font-size:.88rem">${Object.values(SYM).map(([n,c])=>`<span class=row style="gap:6px"><i style="width:14px;height:14px;border-radius:3px;background:${c};display:inline-block"></i>${n}</span>`).join('')}</div>
  <div style="margin-top:10px;font-weight:600">${list.length?esc(list.join(' · ')):'Nothing marked today.'}</div></div></div></div>`}
 
@@ -644,7 +644,7 @@ function renderP(){
  <div class='stats k6'>
  <div class=stat><b>${days(w1,t).filter(k=>{const l=S.logs[k];return num(l.walk)||l.st||Object.values(l.ex||{}).some(o=>(o.s||[]).some(s=>s&&num(s[1])))}).length}</b>active days</div>
  <div class=stat><b>${fmtN(v1)}</b>lb lifted${delta(v1,v0||null,true,'')}</div>
- <div class=stat><b>${p1??'–'}</b>avg pain /10${delta(p1,p0,false)}</div>
+ <div class=stat><b>${p1??'–'}</b>avg tightness /10${delta(p1,p0,false)}</div>
  <div class=stat><b>${h1??'–'}</b>morning HR${delta(h1,h0,false,' bpm')}</div>
  <div class=stat><b>${s1!=null?s1+'/'+d1:'–'}</b>avg BP${delta(s1,s0,false,' sys')}</div>
  <div class=stat><b>${bl?bl.v:'–'}</b>lb body weight${bl&&bp30?`<em>${bl.v-bp30.v>0?'+':''}${Math.round((bl.v-bp30.v)*10)/10} in 4 weeks</em>`:''}</div></div>
@@ -655,7 +655,7 @@ function renderP(){
  h+=card('Weekly lifting volume',chart({type:'bar',labels:W,series:[{name:'lb × reps',data:G.wk.map(k=>G.A[k].v),c:C1}],title:'Weekly lifting volume'}),'Weight × reps, added up for each week.');
  h+=card('Top weight by lift',names.length?`<select id=exs aria-label="Choose a lift" style="margin:8px 0">${names.map(x=>`<option ${x==exSel?'selected':''}>${esc(x)}</option>`).join('')}</select>`+chart({type:'line',labels:G.ex[exSel].map(p=>md(p.d)),series:[{name:exSel,data:G.ex[exSel].map(p=>p.w),c:C1}],zero:false,title:'Top weight'}):'<div class=empty>Log weight and reps on a lift to see this.</div>');
  h+=card('Walking and stretching',chart({type:'bar',labels:W,series:[{name:'Walk min',data:G.wk.map(k=>G.A[k].w),c:C1},{name:'Stretch min',data:G.wk.map(k=>G.A[k].s),c:C2}],title:'Walking and stretching minutes per week'}),'Minutes per week.');
- h+=card('Pain and tingling',chart({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Pain 0–10',data:G.sy.map(s=>s.p),c:C3},{name:'Tingling 0–2',data:G.sy.map(s=>s.t),c:C2,dash:1}],min:0,max:10,span:1,title:'Pain and tingling'}),'A rising line is worth telling your surgeon or PT about.');
+ h+=card('Tightness and numbness',chart({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Tightness 0–10',data:G.sy.map(s=>s.p),c:C3},{name:'Numbness 0–2',data:G.sy.map(s=>s.t),c:C2,dash:1}],min:0,max:10,span:1,title:'Tightness and numbness'}),'A rising line is worth telling your surgeon or PT about.');
  h+=card('Body weight',chart({type:'line',labels:G.body.map(b=>md(b.d)),series:[{name:'lb',data:G.body.map(b=>num(b.v)),c:C1}],zero:false,title:'Body weight'}),'Log it in the morning check-in.');
  const sn=Object.keys(G.sides).sort();if(!sxSel||!G.sides[sxSel])sxSel=sn[0]||'';
  if(sn.length){const a=G.sides[sxSel],z=a[a.length-1],pct=z.l?Math.round(z.r/z.l*100):null;
@@ -697,7 +697,7 @@ function heatmap(weeks){
  for(let w=0;w<weeks;w++){const ws=addD(start,7*w),m=ws.slice(5,7);const newM=m!=lastM;
   if(m!=lastM&&(w==0?addD(ws,14).slice(5,7)==m:w-heatmap.lw>=3)){heatmap.lw=w;g+=`<text class=tk x=${lab+w*(cs+gap)} y=10>${pd(ws).toLocaleDateString(undefined,{month:'short'})}</text>`}if(newM)lastM=m;
   for(let d=0;d<7;d++){const k=addD(ws,d);if(k>t)continue;const I=dayInfo(k),x=lab+w*(cs+gap),y=16+d*(cs+gap);
-   const tip=`${fd(k)}: `+(I.lv?[I.sets?I.sets+' sets':'',I.w?I.w+' min walk':'',I.st?I.st+' min stretch':''].filter(Boolean).join(', '):'rest')+(I.sick?' (sick)':'')+(I.pain!=null?`, pain ${I.pain}/10`:'');
+   const tip=`${fd(k)}: `+(I.lv?[I.sets?I.sets+' sets':'',I.w?I.w+' min walk':'',I.st?I.st+' min stretch':''].filter(Boolean).join(', '):'rest')+(I.sick?' (sick)':'')+(I.pain!=null?`, tightness ${I.pain}/10`:'');
    g+=`<rect x=${x} y=${y} width=${cs} height=${cs} rx=3 style="fill:${I.lv?'var(--ac)':'var(--in)'};fill-opacity:${I.lv?[0,.28,.5,.75,1][I.lv]:1};${k==t?'stroke:var(--ink);stroke-width:1.5':''}"><title>${esc(tip)}</title></rect>`;
    if(I.sick)g+=`<circle cx=${x+cs/2} cy=${y+cs/2} r=${cs/5} style="fill:var(--red)"/>`}}
  ['Mon','','Wed','','Fri','',''].forEach((s,d)=>{if(s)g+=`<text class=tk x=0 y=${16+d*(cs+gap)+cs*.75}>${s}</text>`});
@@ -715,7 +715,7 @@ function gauge(){
  if(p!=null){const a=Math.PI*(1-p/10),nx=cx+(r-26)*Math.cos(a),ny=cy-(r-26)*Math.sin(a);g+=`<line x1=${cx} y1=${cy} x2=${nx.toFixed(1)} y2=${ny.toFixed(1)} style="stroke:var(--ink);stroke-width:4;stroke-linecap:round"/><circle cx=${cx} cy=${cy} r=7 style="fill:var(--ink)"/>`}
  const d=p!=null&&p0!=null?Math.round((p-p0)*10)/10:null;
  return`<svg class=ch viewBox="0 0 220 112" style="max-width:260px;margin:0 auto" role="img" aria-label="Pain gauge">${g}</svg>
- <div style="text-align:center"><b class=o style="font-size:2rem">${p??'–'}</b><span class=mut> / 10 avg, last 7 days</span><div class=mut>${d==null?'Log pain daily to see the trend.':d==0?'Same as the week before':d<0?`<span class=up>▼ ${-d} lower</span> than the week before`:`<span class=dn>▲ ${d} higher</span> than the week before`}</div></div>`}
+ <div style="text-align:center"><b class=o style="font-size:2rem">${p??'–'}</b><span class=mut> / 10 avg, last 7 days</span><div class=mut>${d==null?'Log tightness daily to see the trend.':d==0?'Same as the week before':d<0?`<span class=up>▼ ${-d} lower</span> than the week before`:`<span class=dn>▲ ${d} higher</span> than the week before`}</div></div>`}
 
 function rings(){
  /* Today's rings, like the Fitness app; the 7-day average goes underneath */
@@ -747,9 +747,9 @@ function insights(){
  const pain=k=>S.logs[k]&&hasV(S.logs[k].pain)?num(S.logs[k].pain):null;
  const cmp=(A,B)=>{const a=A.filter(x=>x!=null),b=B.filter(x=>x!=null);return a.length>=3&&b.length>=3?[av(a,1),av(b,1),a.length,b.length]:null};
  let c=cmp(ks.filter(k=>num(S.logs[k].walk)>=20).map(pain),ks.filter(k=>!num(S.logs[k].walk)).map(pain));
- if(c)out.push(['Walking and pain',c[0],c[1],'pain on days you walked 20+ min','on days with no walk',true]);
+ if(c)out.push(['Walking and tightness',c[0],c[1],'tightness on days you walked 20+ min','on days with no walk',true]);
  c=cmp(ks.filter(k=>(S.logs[k].st||0)>=2).map(k=>pain(addD(k,1))),ks.filter(k=>!(S.logs[k].st||0)).map(k=>pain(addD(k,1))));
- if(c)out.push(['Stretching and next-day pain',c[0],c[1],'pain the day after 30+ min of stretching','after no stretching',true]);
+ if(c)out.push(['Stretching and next-day tightness',c[0],c[1],'tightness the day after 30+ min of stretching','after no stretching',true]);
  const mood=k=>{const m=(S.logs[k]||{}).mood;return m&&m.length?av(m.map(x=>x.v),1):null};
  c=cmp(ks.filter(k=>dayInfo(k).sets).map(mood),ks.filter(k=>!dayInfo(k).sets).map(mood));
  if(c)out.push(['Lifting and mood',c[0],c[1],'mood on lifting days (out of 5)','on other days',false]);
@@ -759,7 +759,7 @@ function insights(){
 
  const sh=k=>{const s=(S.logs[k]||{}).sleep;return s&&hasV(s.h)?num(s.h):null};
  c=cmp(ks.filter(k=>sh(k)!=null&&sh(k)<6).map(pain),ks.filter(k=>sh(k)!=null&&sh(k)>=7).map(pain));
- if(c)out.push(['Sleep and pain',c[0],c[1],'pain after under 6 hours of sleep','after 7 hours or more',true]);
+ if(c)out.push(['Sleep and tightness',c[0],c[1],'tightness after under 6 hours of sleep','after 7 hours or more',true]);
  c=cmp(ks.filter(k=>sh(k)!=null&&sh(k)<6).map(mood),ks.filter(k=>sh(k)!=null&&sh(k)>=7).map(mood));
  if(c)out.push(['Sleep and mood',c[0],c[1],'mood after under 6 hours of sleep (out of 5)','after 7 hours or more',false]);
  if(!out.length)return'<div class=empty>Keep logging. Patterns show up here once there are a few days to compare.</div>';
@@ -778,7 +778,7 @@ function rhythm(){
   const am=(a0+a1)/2,ap=av(pn[i],1);g+=`<text class=lg x=${(cx+(R1+14)*Math.cos(am)).toFixed(1)} y=${(cy+(R1+14)*Math.sin(am)+4).toFixed(1)} text-anchor=middle>${d}</text>`;
   if(ap!=null)g+=`<text class=tk x=${(cx+(R1+14)*Math.cos(am)).toFixed(1)} y=${(cy+(R1+14)*Math.sin(am)+17).toFixed(1)} text-anchor=middle style="fill:var(--red)">${ap}</text>`});
  const top=DN[act.indexOf(Math.max(...act))];
- return`<svg class=ch viewBox="-10 -6 260 262" style="max-width:300px;margin:0 auto" role="img" aria-label="Weekly rhythm">${g}</svg><div class=mut>Longer wedges mean you’re more often active that day. Red numbers: average pain. ${Math.max(...act)?`Your strongest day is ${top}.`:''} Last 12 weeks.</div>`}
+ return`<svg class=ch viewBox="-10 -6 260 262" style="max-width:300px;margin:0 auto" role="img" aria-label="Weekly rhythm">${g}</svg><div class=mut>Longer wedges mean you’re more often active that day. Red numbers: average tightness. ${Math.max(...act)?`Your strongest day is ${top}.`:''} Last 12 weeks.</div>`}
 
 function moodCal(){
  const t=today(),start=addD(mon(t),-28),COL=['#e5484d','#f5853f','#c9b13a','#5fb85f','#1f9d55'];let h='<div class=mcal>';
@@ -800,7 +800,7 @@ function bpZones(){
 function symMap(){
  const t=today(),cnt=(a,b)=>{const o={};Object.keys(S.logs).filter(k=>k>=a&&k<=b).forEach(k=>Object.keys(S.logs[k].map||{}).forEach(r=>o[r]=(o[r]||0)+1));return o};
  const now=cnt(addD(t,-29),t),was=cnt(addD(t,-59),addD(t,-30)),mx=Math.max(1,...Object.values(now),...Object.values(was));
- if(!Object.keys(now).length&&!Object.keys(was).length)return'<div class=empty>Tap where you feel pain or tingling in the back and leg check. This shows how that changes over time.</div>';
+ if(!Object.keys(now).length&&!Object.keys(was).length)return'<div class=empty>Tap where you feel tightness or numbness in the back and leg check. This shows how that changes over time.</div>';
  const one=(o,lab)=>`<div style="text-align:center"><div style="max-width:120px;margin:0 auto">${bodySVG(id=>o[id]?{c:'var(--red)',o:.25+.75*o[id]/mx}:null,id=>`: ${o[id]||0} day${o[id]==1?'':'s'}`)}</div><div class=mut style="font-size:.82rem;margin-top:4px">${lab}</div></div>`;
  return`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${one(was,'30 days before')}${one(now,'Last 30 days')}</div><div class=mut style="margin-top:8px">Darker means more days with symptoms there. Hover an area for the count. Your surgeon or PT can tell you what a change in where you feel it means for you.</div>`}
 function highlightsHTML(){
@@ -810,7 +810,7 @@ function highlightsHTML(){
  h+=card('Streak',`<div class=streak><b class=o>${s.cur}</b><span>day${s.cur==1?'':'s'} in a row${s.todayDone?'':`<br><span class=mut>${s.cur?'Log something today to keep it going':'Log something today to start one'}</span>`}</span></div>
   <div class=row style="justify-content:space-around;margin-top:6px"><div style="text-align:center"><b class=o style="font-size:1.3rem">${s.best}</b><div class=mut style="font-size:.8rem">longest streak</div></div><div style="text-align:center"><b class=o style="font-size:1.3rem">${s.inM}</b><div class=mut style="font-size:.8rem">active days this month</div></div></div>
   <div class=wkb>${s.wk.map((n,i)=>`<div><i style="height:${Math.round(n/7*100)}%"></i><small>${i==3?'This wk':i==2?'Last':''}</small><b>${n}</b></div>`).join('')}</div>`,'k1');
- h+=card('Pain gauge',gauge(),'k1');
+ h+=card('Tightness gauge',gauge(),'k1');
  h+=card('Activity rings',rings(),'k1');
  h+=card('Training calendar',heatmap(pc?52:15),'wide');
  h+=card('Where symptoms show up',symMap(),'k1');
@@ -899,14 +899,14 @@ function renderS(){
 function wipeHTML(){const days=Object.keys(S.logs).length;
  if(WIPE==0)return`<div class=mut style="margin:4px 0 10px">Permanently deletes your log${G.on?' on every signed-in device and in Google Drive':' in this browser'}.</div><button class="btn alt" id=wipe style="border-color:var(--red);color:var(--red)">Erase all data…</button>`;
  if(WIPE==1)return`<div style="margin:6px 0 10px"><b style="color:var(--red)">Step 1 of 2: Are you sure?</b><ul style="margin:6px 0">
-  <li>This deletes all <b>${days}</b> logged day${days==1?'':'s'}: workouts, walks, stretching, pain, heart rate, blood pressure, sleep, mood, weight and notes.</li>
+  <li>This deletes all <b>${days}</b> logged day${days==1?'':'s'}: workouts, walks, stretching, tightness, numbness, heart rate, blood pressure, sleep, mood, weight and notes.</li>
   <li>It also resets your exercise plan, locations, medicine list and settings.</li>
   ${G.on?'<li><b>Sync is on:</b> it erases the log on your phone, iPad, PC and in Google Drive too.</li>':'<li>Other devices and backup files you saved are not affected.</li>'}
   <li>It can’t be undone. The only way back is a backup file.</li></ul>
   <div class=row><button class=btn id=wipebk>Download a backup first</button><button class="btn alt" id=wipe2 style="border-color:var(--red);color:var(--red)">Continue</button><button class=x id=wipeno>Cancel</button></div></div>`;
  return`<div style="margin:6px 0 10px"><b style="color:var(--red)">Step 2 of 2: Type ERASE to confirm</b><div class=mut style="margin:4px 0 8px">Last chance. ${G.on?'Your log will be erased everywhere.':'Your log will be erased from this browser.'}</div>
   <div class=row><input type=text id=wipetxt placeholder="Type ERASE" autocomplete=off autocapitalize=characters aria-label="Type ERASE to confirm" style="width:160px"><button class=btn id=wipego disabled style="background:var(--red);border-color:var(--red);color:#fff;opacity:.45">Erase everything</button><button class=x id=wipeno>Cancel</button></div></div>`}
-function csv(){const cols=['date','day','workout','skipped','skip_reasons','skip_note','location','lifting_sets','volume_lb','walk_min','walk_mi','stretch_min','pain','tingling','notes','sick','illness','morning_hr','bp_sys','bp_dia','mood_avg','steps','move_cal','exercise_min','stand_hrs','body_weight_lb','nutrition_score','hr_high','hr_low','sleep_hours','sleep_quality','meds_taken','symptom_areas','hr_bp_notes'];
+function csv(){const cols=['date','day','workout','skipped','skip_reasons','skip_note','location','lifting_sets','volume_lb','walk_min','walk_mi','stretch_min','tightness','numbness','notes','sick','illness','morning_hr','bp_sys','bp_dia','mood_avg','steps','move_cal','exercise_min','stand_hrs','body_weight_lb','nutrition_score','hr_high','hr_low','sleep_hours','sleep_quality','meds_taken','symptom_areas','hr_bp_notes'];
  const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const ks=[...new Set([...Object.keys(S.logs),...S.body.map(b=>b.d),...Object.keys(S.nut)])].sort();
  const rows=ks.map(k=>{const l=S.logs[k]||{},a=l.act||{};let sets=0,vol=0;Object.values(l.ex||{}).forEach(o=>(o.s||[]).forEach(s=>{if(s&&num(s[1])){sets++;vol+=num(s[0])*num(s[1])}}));const am=(l.hr||[]).find(x=>x.c=='Morning'),bp=(l.bp||[])[0],b=S.body.find(x=>x.d==k),n=S.nut[k];
@@ -925,12 +925,12 @@ function repSpec(from){
  H('Weekly summary');Tb(['Week of','Active days','Lifting days','Volume (lb)','Walk (min)','Stretch (min)'],G.wk.map(k=>[fd(k),G.A[k].days,G.A[k].l,Math.round(G.A[k].v).toLocaleString(),G.A[k].w,G.A[k].s]));
  const en=Object.keys(G.ex).sort();H('Lift progress (top weight, lb)');
  if(en.length)Tb(['Lift','Sessions','First','Latest','Change'],en.map(n=>{const a=G.ex[n],f=a[0],z=a[a.length-1],c=Math.round((z.w-f.w)*10)/10;return[n,a.length,`${f.w} (${fd(f.d)})`,`${z.w} (${fd(z.d)})`,(c>0?'+':'')+c]}));else P('No weights logged in this range.');
- const pn=G.sy.filter(s=>s.p!=null).map(s=>s.p);H('Pain and tingling');
- if(G.sy.length){P((pn.length?`Average pain ${av(pn,1)}/10 over ${pn.length} entries. `:'')+'Tingling scale: 0 none, 1 mild, 2 worse.');Ch({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Pain',data:G.sy.map(s=>s.p),c:PC.c},{name:'Tingling',data:G.sy.map(s=>s.t),c:PC.b,dash:1}],min:0,max:10,span:1});Tb(['Date','Pain','Tingling','Notes'],G.sy.slice(-25).map(s=>[fd(s.d),s.p??'',s.tl,s.n]))}else P('Nothing logged in this range.');
+ const pn=G.sy.filter(s=>s.p!=null).map(s=>s.p);H('Tightness and numbness');
+ if(G.sy.length){P((pn.length?`Average tightness ${av(pn,1)}/10 over ${pn.length} entries. `:'')+'Numbness scale: 0 none, 1 mild, 2 worse.');Ch({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Tightness',data:G.sy.map(s=>s.p),c:PC.c},{name:'Numbness',data:G.sy.map(s=>s.t),c:PC.b,dash:1}],min:0,max:10,span:1});Tb(['Date','Tightness','Numbness','Notes'],G.sy.slice(-25).map(s=>[fd(s.d),s.p??'',s.tl,s.n]))}else P('Nothing logged in this range.');
  const sn=Object.keys(G.sides).sort();
  if(sn.length){H('Right vs. left (reps or seconds per session)');Tb(['Exercise','Sessions','First R / L','Latest R / L','Right as % of left'],sn.map(n=>{const a=G.sides[n],f=a[0],z=a[a.length-1];return[n,a.length,`${f.r} / ${f.l} (${fd(f.d)})`,`${z.r} / ${z.l} (${fd(z.d)})`,z.l?Math.round(z.r/z.l*100)+'%':'']}))}
  const ak=REG.filter(([id])=>G.areas[id]);
- if(ak.length){H('Where symptoms were marked (days)');Tb(['Area','Days with pain','Days with tingling or numbness'],ak.map(([id,n])=>[n,G.areas[id].p,G.areas[id].t]))}
+ if(ak.length){H('Where symptoms were marked (days)');Tb(['Area','Days with tightness','Days with numbness'],ak.map(([id,n])=>[n,G.areas[id].p,G.areas[id].t]))}
  if(G.sleep.length){H('Sleep');P(`Average ${av(G.sleep.map(s=>s.h),1)??'–'} hours over ${G.sleep.length} nights`+(G.sleep.some(s=>s.q)?`, quality ${av(G.sleep.map(s=>s.q),1)} out of 5.`:'.'));Ch({type:'bar',labels:G.sleep.map(s=>md(s.d)),series:[{name:'Hours',data:G.sleep.map(s=>s.h),c:PC.a}]})}
  if(G.body.length){H('Body weight (lb)');Ch({type:'line',labels:G.body.map(b=>md(b.d)),series:[{name:'lb',data:G.body.map(b=>num(b.v)),c:PC.a}],zero:false})}
  const by={};G.hr.forEach(x=>(by[x.c]=by[x.c]||[]).push(num(x.b)));
@@ -955,7 +955,7 @@ function repSpec(from){
  B.push({t:'foot',s:'Personal tracking record, not medical advice. Share with your surgeon or physical therapist if helpful.'});
  return B}
 function sheetSpec(){
- const B=[{t:'h1',s:S.set.name+'’s Training Log: week sheet'},{t:'sub',s:`Week of ${fd(pw,{month:'long',day:'numeric',year:'numeric'})}. Pain 0–10. Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.`}];
+ const B=[{t:'h1',s:S.set.name+'’s Training Log: week sheet'},{t:'sub',s:`Week of ${fd(pw,{month:'long',day:'numeric',year:'numeric'})}. Tightness 0–10. Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.`}];
  for(let i=0;i<7;i++){const ds=addD(pw,i),dn=planDay(ds),ex=S.plan[dn]||[];
   B.push({t:'h2',s:`${dayName(ds)} ${md(ds)}: ${TTL[dn]}`+(dn!=dayName(ds)?` (moved from ${dn})`:''),keep:1});
   B.push({t:'line',s:'Sleep ______ h   Quality: Poor  Fair  OK  Good  Great'});
@@ -963,7 +963,7 @@ function sheetSpec(){
   if(ex.length)B.push({t:'table',head:['Lift (target)','Set 1','Set 2','Set 3','Set 4'],body:ex.map(e=>[e.n+(e.t?'\n'+e.t:''),...Array(4).fill(isSide(e)?'lb  R __ / L __':'lb × reps')]),blank:1});
   B.push({t:'line',s:'Skipped? [ ]   Why: ______________________________'});
   B.push({t:'line',s:'Location: '+S.locs.map(x=>'[ ] '+x).join('   ')+'     Sick [ ]'});
-  B.push({t:'line',s:'Walk ______ min  ______ mi    Stretch [ ]15 [ ]30 [ ]45 [ ]60    Pain ____/10    Tingling [ ]None [ ]Mild [ ]Worse'});
+  B.push({t:'line',s:'Walk ______ min  ______ mi    Stretch [ ]15 [ ]30 [ ]45 [ ]60    Tightness ____/10    Numbness [ ]None [ ]Mild [ ]Worse'});
   B.push({t:'line',s:'Where (circle): Low back   L / R buttock   L / R thigh   L / R calf   L / R foot'});
   B.push({t:'line',s:'Steps ________   Move ______  Exercise ______'+(STAND()?'  Stand ______':'')});
   B.push({t:'notes'})}
