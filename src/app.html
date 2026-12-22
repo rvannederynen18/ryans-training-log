@@ -294,7 +294,7 @@ function norm(){
  if(!S.nut||typeof S.nut!='object')S.nut={};
  if(!S.plan)S.plan=seed(P1);D.forEach(d=>S.plan[d]=Array.isArray(S.plan[d])?S.plan[d]:[]);
  S.tips=S.tips||{};S.meds=Array.isArray(S.meds)?S.meds:[];S.locs=Array.isArray(S.locs)?S.locs:['Home','Work gym','Clubhouse'];
- S.set=Object.assign({theme:'auto',acc:'#2f8cff',size:100,step:5,sound:true,vib:true,awake:true,name:'Ryan',gmv:500,gex:45,gst:8,col:{}},S.set||{});
+ S.set=Object.assign({half:true,theme:'auto',acc:'#2f8cff',size:100,step:5,sound:true,vib:true,awake:true,name:'Ryan',gmv:500,gex:45,gst:8,col:{}},S.set||{});
  if(!S.set.col||typeof S.set.col!='object')S.set.col={};
  if(!hasV(S.goal))S.goal=70;
 }
@@ -1043,8 +1043,10 @@ function healthImport(raw){
  ['steps','mv','ex','mi','rhr','hr'].forEach(k=>{const v=hNum(L[k]);if(v==null||v==0)return;const key=String(v);if(seen[key]){warn.push(`<b>${k}=</b> came through the same as <b>${seen[key]}=</b> (${v}), so it wasn’t saved. In the Shortcut, tap the bubble after ${k}=, then Reveal Action: it should highlight ${NAME[k]}.`);delete L[k]}else seen[key]=k});
  if(warn.length&&L.ex===undefined&&hasV(a.ex)&&from.has('ex')){delete a.ex;from.delete('ex')}
  let mi=hNum(L.mi);if(mi!=null&&/km/i.test(L.mi))mi=mi*0.621371;
+ /* iPhone and Watch both record steps and distance; the Shortcut adds both, so halve them (Setup switch) */
+ const hf=S.set.half?0.5:1;if(mi!=null)mi=mi*hf;
  let mv=hNum(L.mv);if(mv!=null&&/kj/i.test(L.mv))mv=mv/4.184;
- put('steps',hNum(L.steps)!=null?Math.round(hNum(L.steps)):null,'steps');
+ put('steps',hNum(L.steps)!=null?Math.round(hNum(L.steps)*hf):null,'steps');
  put('mi',mi!=null?Math.round(mi*100)/100:null,'distance');
  put('mv',mv!=null?Math.round(mv):null,'Move');
  {const e=hNum(L.ex);if(e!=null&&e>480){warn.push(`<b>ex=</b> came through as ${Math.round(e)} minutes, which can’t be right, so it wasn’t saved. In the Shortcut, tap the bubble after ex=, then Reveal Action: it should highlight Exercise Minutes.`)}else put('ex',e!=null?Math.round(e):null,'Exercise')}
@@ -1111,7 +1113,7 @@ ex=Exercise
 mi=Distance
 rhr=RHR</pre>
  <div class=mut>The Shortcut opens the log in Safari. If you use the Home Screen icon, Google sync keeps both the same.</div></details>
- <div class=row style="margin-top:10px"><a class="btn alt" href="${SC_URL}">Run the Shortcut now</a></div></div>`}
+ <label class=ck style="margin-top:10px"><input type=checkbox data-s=half ${S.set.half?'checked':''}>Halve steps and distance from Apple Health. Your iPhone and Watch both count them, and the Shortcut adds the two. Turn off if you only carry one of them.</label><div class=row style="margin-top:10px"><a class="btn alt" href="${SC_URL}">Run the Shortcut now</a></div></div>`}
 
 /* ---------- render ---------- */
 function render(){({t:renderT,p:renderP,n:renderN,r:renderR,s:renderS})[tab]();
