@@ -1019,7 +1019,12 @@ function tipHTML(e){if(!OPEN[e.id])return'';const T=TIPS[e.n.toLowerCase()],tp=S
  return h}
 
 function walkHTML(l){return`<div class=sub><h4>Walk</h4><div class=row><input type=number inputmode=numeric data-k=walk value="${esc(l.walk||'')}" placeholder=min aria-label="Walk minutes"><span class=mut>min</span><input type=number inputmode=decimal data-k=walkmi value="${esc(l.walkmi||'')}" placeholder=mi aria-label="Walk distance in miles"><span class=mut>miles</span></div><div class=chips>${[15,20,30,45].map(v=>`<button class="chip ${l.walk==v?'on':''}" data-w=${v}>${v} min</button>`).join('')}</div></div>
- <div class=sub><h4>Stretching</h4><div class=mut>Tap a block for each 15 minutes.</div><div class=blocks>${[1,2,3,4].map(i=>`<button class="blk ${(l.st||0)>=i?'on':''}" data-st=${i} aria-label="${i*15} minutes">${i*15}</button>`).join('')}</div></div>`}
+ <div class=sub><h4>Stretching</h4>${stretchHTML(l)}</div>`}
+function stretchHTML(l){const n=l.st||0,tt=l.stt||[];
+ return`<div class=row style="align-items:baseline;gap:8px;margin:4px 0 8px"><b class=o style="font-size:1.6rem">${n*15} min</b><span class=mut>${n?`today, ${n} session${n>1?'s':''}`:'no stretching yet today'}</span></div>
+ ${n?`<div class=chips style="margin-bottom:8px">${Array.from({length:n},(_,i)=>`<span class="chip sm on" style="cursor:default">${tt[i]?fmtT(tt[i]):'15 min'}</span>`).join('')}</div>`:''}
+ <div class=row><button class=btn id=stadd>+ Log a 15-min stretch</button>${n?'<button class=x id=stund>Undo last</button>':''}</div>
+ <div class=mut style="margin-top:6px">Tap once for each 15 minutes, as many times as you like through the day.</div>`}
 
 function bodyHTML(l){return bodyMap(l.map||{})+`<div class=row><label>Tightness 0–10 <select data-k=pain><option value="">–</option>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<option ${hasV(l.pain)&&l.pain==i?'selected':''}>${i}</option>`).join('')}</select></label><label>Numbness <select data-k=tingle>${['','None','Mild','Worse'].map(t=>`<option value="${t}" ${l.tingle==t?'selected':''}>${t||'–'}</option>`).join('')}</select></label></div><textarea data-k=note placeholder="Notes: tightness, numbness, weakness, how it felt" aria-label="Symptom notes">${esc(l.note||'')}</textarea><div class="mut warn" style="margin-top:8px">Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.</div>`}
 
@@ -1215,7 +1220,7 @@ function lvScore(e,upto){
   if(!(l.skip&&l.skip.mode=='shift')){const p=ex.reduce((a,x)=>a+(x.ps||0),0);lp+=p;
    const E=l.ex||{};let d=0;Object.values(E).forEach(o=>(o.s||[]).forEach(s=>{if(setDone(s))d++}));ld+=Math.min(d,Math.round(p*1.5)+4)}
   const wk=dayName(k)!='Sun';if(wk){wp++;sp++}
-  if(num(l.walk)>=walkT(n))wd++;if((l.st||0)>=1)sd++}
+  if(num(l.walk)>=walkT(n))wd++;sd+=Math.min(3,l.st||0)}
  /* walks and stretches: 6 a week are planned (Sunday is rest); extra ones count too */
  pl=lp+wp+sp;dn=ld+wd+sd;
  const pct=pl?Math.min(150,Math.round(dn/pl*100)):0;
@@ -1918,7 +1923,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   setVal(p[0],+p[1],2,on);t.classList.toggle('on',on);if(on)tcd(S.rest||90);return}
  if(d.loc!==undefined){const l=dl();l.loc=l.loc==d.loc?'':d.loc;save();renderT();return}
  if(d.w){const l=dl();l.walk=l.walk==d.w?0:+d.w;save();renderT();return}
- if(d.st){const l=dl(),n=+d.st;l.st=l.st==n?n-1:n;save();renderT();return}
+ if(id=='stadd'){const l=dl();l.st=(l.st||0)+1;l.stt=(l.stt||[]).slice(0,l.st-1);while(l.stt.length<l.st-1)l.stt.push('');l.stt.push(nowT());save();renderT();return}
+ if(id=='stund'){const l=dl();if(l.st){l.st--;if(l.stt){l.stt=l.stt.slice(0,l.st);if(!l.stt.length)delete l.stt}if(!l.st)delete l.st;save();renderT()}return}
  if(id=='wadd'){const v=num($('#wv').value);if(v>40&&v<900){S.body=S.body.filter(b=>b.d!=cd);S.body.push({d:cd,v});save();renderT()}return}
  if(d.wdel){S.body=S.body.filter(b=>b.d!=cd);save();renderT();return}
  if(id=='skopen'){SKUI=true;skr=[];renderT();return}
@@ -2041,7 +2047,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.23.1004',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.23.1018',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
