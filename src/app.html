@@ -122,7 +122,15 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .pc .tcols .sec:first-child{margin-top:0}
 .pc .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
 .pc .day{grid-template-columns:60px minmax(0,1fr) 60px}
-.pc .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+.pc .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:stretch}
+.pc .pgrid .wide{grid-column:1/-1}.pgrid .card,.hl .card{display:flex;flex-direction:column}.pgrid .card>.empty,.hl .card>.empty{flex:1;display:flex;align-items:center;justify-content:center}
+.sech{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:22px 0 2px;padding-bottom:6px;border-bottom:2px solid var(--ink)}.sech h2{font-size:1.35rem;margin:0}.phone .sech{margin-top:16px}.phone .sech .mut{font-size:.85rem}
+.card h3{letter-spacing:.01em}.card>.mut:first-of-type{margin-bottom:6px}
+.bpstats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0 12px}.phone .bpstats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bpstats div{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:.82rem;color:var(--mut)}.bpstats b{display:block;font:700 1.45rem Oswald,"Arial Narrow",sans-serif;color:var(--ink)}.bpstats small{display:block;font-size:.75rem;margin-top:2px}
+.bph{margin:14px 0 6px;font-size:.95rem}.bpstrip{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}.bpstrip i{display:block;min-width:4px}
+.bpkey{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}.phone .bpkey{grid-template-columns:repeat(2,minmax(0,1fr))}.bpkey span{font-size:.85rem;font-weight:600}.bpkey b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.bpkey em{font-style:normal;color:var(--mut);font-weight:400}.bpkey small{display:block;color:var(--mut);font-weight:400;font-size:.75rem}
+.bpt{width:100%;border-collapse:collapse;font-size:.9rem}.bpt th{text-align:left;color:var(--mut);font-weight:600;border-bottom:1px solid var(--bd);padding:5px 6px}.bpt td{border-bottom:1px solid var(--bd);padding:6px}.bpdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .pc .stats.k6{grid-template-columns:repeat(6,minmax(0,1fr))}
 .pc .rpv{max-width:860px;margin:0 auto}
 .rpv{border:1px solid var(--bd);border-radius:10px;padding:18px;overflow-x:auto}
@@ -158,7 +166,6 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .hl{display:grid;grid-template-columns:minmax(0,1fr);gap:0 14px}
 .pc .hl{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pc .hl .wide{grid-column:1/-1}.pc .hl .k2{grid-column:span 1}
-.pc .hl .k2:nth-of-type(5){grid-column:1/3}
 .hl h3{margin-bottom:8px}
 .streak{display:flex;align-items:center;gap:12px}
 .streak b{font-size:3.6rem;line-height:1;color:var(--ac)}
@@ -450,7 +457,8 @@ function chart(o){
  if(ser.length>1||o.legend){let lx=pl;ser.forEach(s=>{g+=`<rect x=${lx} y=6 width=12 height=12 rx=2 style="fill:${s.c}" /><text class=lg x=${lx+17} y=16>${esc(s.name)}</text>`;lx+=26+s.name.length*7.2})}
  return`<svg class=ch viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.title||'Chart')}">${g}</svg>`}
 const isPC=()=>{const v=(S.set||{}).view||'auto';return v=='pc'||(v=='auto'&&innerWidth>=900)};
-function chartW(){const a=$('#app');if(!a)return 600;const w=a.clientWidth-(isPC()?48:0);return (isPC()&&(tab=='p')?w/2-16:w)-30}
+let CWF=0;
+function chartW(){const a=$('#app');if(!a)return 600;const w=a.clientWidth-(isPC()?48:0);return (isPC()&&(tab=='p')&&!CWF?w/2-16:w)-30}
 let HRW=false,ALLP=false,PREV=false,sxSel='',WIPE=0,SKUI=false,skr=[];
 const C1='var(--ac)',C2='var(--mut)',C3='var(--red)',C4='var(--amb)';
 
@@ -649,13 +657,13 @@ function renderP(){
  <div class=stat><b>${s1!=null?s1+'/'+d1:'–'}</b>avg BP${delta(s1,s0,false,' sys')}</div>
  <div class=stat><b>${bl?bl.v:'–'}</b>lb body weight${bl&&bp30?`<em>${bl.v-bp30.v>0?'+':''}${Math.round((bl.v-bp30.v)*10)/10} in 4 weeks</em>`:''}</div></div>
  <div class=card><div class=row><h3>Walking this week</h3><span class=sp><b class=o style="font-size:1.3rem">${wk7}</b> / <input type=number inputmode=numeric id=goal value="${esc(S.goal)}" style="width:70px" aria-label="Weekly walking goal in minutes"> min</span></div><div class=bar><i style="width:${pc}%"></i></div></div>
- ${highlightsHTML()}${hrDayCard()}<div class=row style="margin:16px 0 4px"><h2 style="font-size:1.6rem">Trends</h2><div class="chips sp" style="margin:0">${[[4,'4 wk'],[8,'8 wk'],[12,'12 wk'],[26,'6 mo'],[52,'1 yr'],[0,'All']].map(o=>`<button class="chip ${rg==o[0]?'on':''}" data-rg=${o[0]}>${o[1]}</button>`).join('')}</div></div>`;
+ ${highlightsHTML()}<div class=row style="margin:16px 0 4px"><h2 style="font-size:1.6rem">Trends</h2><div class="chips sp" style="margin:0">${[[4,'4 wk'],[8,'8 wk'],[12,'12 wk'],[26,'6 mo'],[52,'1 yr'],[0,'All']].map(o=>`<button class="chip ${rg==o[0]?'on':''}" data-rg=${o[0]}>${o[1]}</button>`).join('')}</div></div>`;
  const W=G.wk.map(md),names=Object.keys(G.ex).sort();if(!exSel||!G.ex[exSel])exSel=names[0]||'';
- let hid=0;const card=(t,b,sub,pc)=>{if(pc&&!isPC()&&!ALLP){hid++;return''}return`<div class=card><h3>${t}</h3>${sub?`<div class=mut>${sub}</div>`:''}${b}</div>`};h+='<div class=pgrid>';
+ let hid=0;const K={},WIDE=['Tightness and numbness','Blood pressure and pulse','Heart rate through the day','Steps and activity rings'];const card=(t,b,sub,pc)=>{if(pc&&!isPC()&&!ALLP){hid++;return''}K[t]=`<div class="card${WIDE.includes(t)?' wide':''}"><h3>${t}</h3>${sub?`<div class=mut>${sub}</div>`:''}${b}</div>`;return''};
  h+=card('Weekly lifting volume',chart({type:'bar',labels:W,series:[{name:'lb × reps',data:G.wk.map(k=>G.A[k].v),c:C1}],title:'Weekly lifting volume'}),'Weight × reps, added up for each week.');
  h+=card('Top weight by lift',names.length?`<select id=exs aria-label="Choose a lift" style="margin:8px 0">${names.map(x=>`<option ${x==exSel?'selected':''}>${esc(x)}</option>`).join('')}</select>`+chart({type:'line',labels:G.ex[exSel].map(p=>md(p.d)),series:[{name:exSel,data:G.ex[exSel].map(p=>p.w),c:C1}],zero:false,title:'Top weight'}):'<div class=empty>Log weight and reps on a lift to see this.</div>');
  h+=card('Walking and stretching',chart({type:'bar',labels:W,series:[{name:'Walk min',data:G.wk.map(k=>G.A[k].w),c:C1},{name:'Stretch min',data:G.wk.map(k=>G.A[k].s),c:C2}],title:'Walking and stretching minutes per week'}),'Minutes per week.');
- h+=card('Tightness and numbness',chart({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Tightness 0–10',data:G.sy.map(s=>s.p),c:C3},{name:'Numbness 0–2',data:G.sy.map(s=>s.t),c:C2,dash:1}],min:0,max:10,span:1,title:'Tightness and numbness'}),'A rising line is worth telling your surgeon or PT about.');
+ CWF=1;h+=card('Tightness and numbness',chart({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Tightness 0–10',data:G.sy.map(s=>s.p),c:C3},{name:'Numbness 0–2',data:G.sy.map(s=>s.t),c:C2,dash:1}],min:0,max:10,span:1,title:'Tightness and numbness'}),'A rising line is worth telling your surgeon or PT about.');CWF=0;
  h+=card('Body weight',chart({type:'line',labels:G.body.map(b=>md(b.d)),series:[{name:'lb',data:G.body.map(b=>num(b.v)),c:C1}],zero:false,title:'Body weight'}),'Log it in the morning check-in.');
  const sn=Object.keys(G.sides).sort();if(!sxSel||!G.sides[sxSel])sxSel=sn[0]||'';
  if(sn.length){const a=G.sides[sxSel],z=a[a.length-1],pct=z.l?Math.round(z.r/z.l*100):null;
@@ -666,18 +674,105 @@ function renderP(){
  const hk=[...new Set([...G.hr.map(x=>x.d),...G.hrr.map(x=>x.d)])].sort(),rr=d=>G.hrr.find(x=>x.d==d)||{},gb=(d,c)=>av(G.hr.filter(x=>x.d==d&&c.includes(x.c)).map(x=>num(x.b))),hn=(d,c)=>G.hr.filter(x=>x.d==d&&c.includes(x.c)&&noteTxt(x)).map(x=>`${x.t} ${x.b} bpm: ${noteTxt(x)}`).join('\n');
  h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning','Resting (Watch)'])),c:C1,tips:hk.map(d=>hn(d,['Morning']))},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))},{name:'Watch',data:hk.map(d=>gb(d,['Watch'])),c:C4},{name:'Daily high',data:hk.map(d=>rr(d).hi??null),c:C4,dash:1},{name:'Daily low',data:hk.map(d=>rr(d).lo??null),c:C2,dash:1}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day. Bigger dots have a note: hover or tap them to read it.',1);
  const bk=[...new Set(G.bp.map(x=>x.d))];
- h+=card('Blood pressure',chart({type:'line',labels:bk.map(md),series:[{name:'Systolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.s)))),c:C3,tips:bk.map(d=>G.bp.filter(x=>x.d==d&&noteTxt(x)).map(x=>`${x.t} ${x.s}/${x.dia}: ${noteTxt(x)}`).join('\n'))},{name:'Diastolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.dia)))),c:C1}],zero:false,title:'Blood pressure'}),'mmHg, averaged per day. Your doctor can tell you your target range.',1);
+ CWF=1;h+=card('Blood pressure and pulse',bpDetailCard(G,chartW()),'Every reading from your Omron cuff, with the pulse it took.');CWF=0;
  const mk=[...new Set(G.mood.map(x=>x.d))],tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));const top=Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6);
  h+=card('Mood and energy',chart({type:'line',labels:mk.map(md),series:[{name:'Mood',data:mk.map(d=>av(G.mood.filter(x=>x.d==d).map(x=>x.v),1)),c:C1}],min:1,max:5,title:'Mood'}),'1 awful to 5 great.'+(top.length?' Most common: '+top.map(x=>esc(x[0])+' ('+x[1]+')').join(', ')+'.':''),1);
  const ak=G.act.slice(-60),P=(a,f,g)=>Math.round(num(a[f])/(S.set[g]||1)*100);
- h+=card('Steps and activity rings',chart({type:'bar',labels:ak.map(a=>md(a.d)),series:[{name:'Steps',data:ak.map(a=>num(a.steps)||null),c:C1}],title:'Steps'})+(ak.length?chart({type:'line',labels:ak.map(a=>md(a.d)),series:[{name:'Move %',data:ak.map(a=>P(a,'mv','gmv')),c:C3},{name:'Exercise %',data:ak.map(a=>P(a,'ex','gex')),c:C1},...(STAND()?[{name:'Stand %',data:ak.map(a=>P(a,'st','gst')),c:C2}]:[])],title:'Percent of ring goals'}):''),'From Apple Fitness. Second chart: percent of your Move and Exercise goals.',1);
+ CWF=1;h+=card('Steps and activity rings',chart({type:'bar',labels:ak.map(a=>md(a.d)),series:[{name:'Steps',data:ak.map(a=>num(a.steps)||null),c:C1}],title:'Steps'})+(ak.length?chart({type:'line',labels:ak.map(a=>md(a.d)),series:[{name:'Move %',data:ak.map(a=>P(a,'mv','gmv')),c:C3},{name:'Exercise %',data:ak.map(a=>P(a,'ex','gex')),c:C1},...(STAND()?[{name:'Stand %',data:ak.map(a=>P(a,'st','gst')),c:C2}]:[])],title:'Percent of ring goals'}):''),'From Apple Fitness. Second chart: percent of your Move and Exercise goals.',1);CWF=0;
  const lk=Object.keys(G.loc);
  h+=card('Where I train',lk.length?chart({type:'bar',labels:lk,series:[{name:'Workouts',data:lk.map(x=>G.loc[x]),c:C1}],title:'Workouts by location'})+`<div class=mut>${lk.map(x=>`${esc(x)}: ${G.loc[x]} of ${G.ld} (${Math.round(G.loc[x]/G.ld*100)}%)`).join(' · ')}</div>`:'<div class=empty>Pick a location in the Workout section when you lift.</div>','',1);
  {const rc={};G.skips.forEach(s=>s.r.forEach(x=>rc[x]=(rc[x]||0)+1));
  h+=card('Skipped workouts',G.skips.length?`<div class=stats style="margin:8px 0"><div class=stat><b>${G.skips.length}</b>skipped</div><div class=stat><b>${G.skips.filter(s=>s.m=='shift').length}</b>shifted</div><div class=stat><b>${G.skips.filter(s=>s.m!='shift').length}</b>missed</div></div>`+(Object.keys(rc).length?`<div class=mut>Most common reasons: ${Object.entries(rc).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>esc(x[0])+' ('+x[1]+')').join(', ')}.</div>`:'')+G.skips.slice(-6).reverse().map(s=>`<div class=hrow><b style="font-size:1rem">${fd(s.d)}</b><span class=mut>${esc(s.w)} · ${s.m=='shift'?'shifted':'missed'}</span><div style="flex-basis:100%">${esc(s.r.join(', ')||'No reason given')}${s.n?': '+esc(s.n):''}</div></div>`).join(''):'<div class=empty>No skipped workouts in this range.</div>','',1)}
  h+=card('Sick days',`<div class=stats style="margin:8px 0"><div class=stat><b>${G.sick.length}</b>sick days</div><div class=stat><b>${G.eps.length}</b>episodes</div><div class=stat><b>${G.ad}</b>active days</div></div>`+(G.eps.length?G.eps.slice(-8).reverse().map(e=>`<div class=hrow><b style="font-size:1rem">${fd(e.s)}${e.n>1?' to '+fd(e.e):''}</b><span class=mut>${e.n} day${e.n>1?'s':''}</span><div style="flex-basis:100%">${esc([...e.t].join(', ')||'Not specified')}${e.m.length?': '+esc(e.m.join('; ')):''}</div></div>`).join(''):'<div class=mut>None in this range.</div>'),'',1);
- h+='</div>';if(!isPC()&&!ALLP)hid+=3;if(!isPC())h+=hid?`<button class="btn alt" id=allp style="width:100%;margin-top:6px">Show ${hid} more charts</button><div class=mut style="text-align:center;margin-top:6px">Weekly rhythm, mood calendar, blood pressure zones, heart rate, activity, locations, skipped workouts and sick days. They’re always shown on a PC.</div>`:ALLP?`<button class="btn alt" id=allp style="width:100%;margin-top:6px">Show fewer charts</button>`:'';
+ if(isPC()||ALLP){K['Blood pressure zones']=`<div class=card><h3>Blood pressure zones</h3>${bpZones()}</div>`;K['Mood calendar']=`<div class=card><h3>Mood calendar</h3>${moodCal()}</div>`}else hid+=2;
+ K['Where symptoms show up']=`<div class=card><h3>Where symptoms show up</h3>${symMap()}</div>`;K['Heart rate through the day']=hrDayCard().replace('<div class=card>','<div class="card wide">');
+ const SEC=[['Training','What you lifted, walked and stretched.',['Weekly lifting volume','Top weight by lift','Walking and stretching','Right vs. left','Where I train','Skipped workouts']],
+  ['Back and leg recovery','How your back and leg feel, where, and how you slept.',['Tightness and numbness','Where symptoms show up','Sleep']],
+  ['Heart and blood pressure','Omron readings, heart rate and how they trend.',['Blood pressure and pulse','Heart rate','Blood pressure zones','Heart rate through the day']],
+  ['Body and daily activity','Weight, mood, Apple Fitness and sick days.',['Mood and energy','Mood calendar','Body weight','Sick days','Steps and activity rings']]];
+ SEC.forEach(([t,sub,ks])=>{const c=ks.filter(k=>K[k]);if(!c.length)return;h+=`<div class=sech><h2>${t}</h2><span class=mut>${sub}</span></div><div class=pgrid>${c.map(k=>K[k]).join('')}</div>`});
+ if(!isPC()&&!ALLP)hid+=1;if(!isPC())h+=hid?`<button class="btn alt" id=allp style="width:100%;margin-top:6px">Show ${hid} more charts</button><div class=mut style="text-align:center;margin-top:6px">Weekly rhythm, mood calendar, blood pressure zones, heart rate, activity, locations, skipped workouts and sick days. They’re always shown on a PC.</div>`:ALLP?`<button class="btn alt" id=allp style="width:100%;margin-top:6px">Show fewer charts</button>`:'';
  $('#app').innerHTML=h}
+
+/* ---------- blood pressure and pulse: shared analysis for Progress and the report ---------- */
+/* Categories follow the American Heart Association adult ranges. Severe = 180+ or 120+, worth calling a doctor about. */
+const BPCAT=[
+ {k:'n',name:'Normal',rng:'under 120 / under 80',c:'#2e9d57'},
+ {k:'e',name:'Elevated',rng:'120–129 / under 80',c:'#d9b100'},
+ {k:'1',name:'Stage 1',rng:'130–139 or 80–89',c:'#ef7d1a'},
+ {k:'2',name:'Stage 2',rng:'140+ or 90+',c:'#d63a32'},
+ {k:'s',name:'Severe',rng:'180+ or 120+',c:'#7b2a8c'}];
+function bpCat(s,d){if(s>=180||d>=120)return 4;if(s>=140||d>=90)return 3;if(s>=130||d>=80)return 2;if(s>=120)return 1;return 0}
+function bpData(bp){
+ const R=bp.map(x=>{const s=num(x.s),d=num(x.dia),p=hasV(x.p)?num(x.p):null;if(!s||!d)return null;
+  const tm=/^\d\d?:\d\d/.test(x.t||'')?x.t.slice(0,5):'12:00',[hh,mm]=tm.split(':');
+  return{day:x.d,t:x.t||'',ts:pd(x.d).getTime()+(+hh*60+ +mm)*6e4,s,d,p,pp:s-d,map:Math.round(d+(s-d)/3),c:x.c||'',n:noteTxt(x),cat:bpCat(s,d)}}).filter(Boolean).sort((a,b)=>a.ts-b.ts);
+ if(!R.length)return null;
+ const A=f=>av(R.map(f).filter(v=>v!=null)),P=R.filter(r=>r.p!=null);
+ const cats=BPCAT.map((c,i)=>R.filter(r=>r.cat==i).length);
+ const ctx={};R.forEach(r=>{const k=r.c||'Not set';(ctx[k]=ctx[k]||[]).push(r)});
+ const byCtx=[...BPC,'Not set',...Object.keys(ctx).filter(k=>!BPC.includes(k)&&k!='Not set')].filter(k=>ctx[k]).map(k=>{const a=ctx[k],q=a.filter(r=>r.p!=null);return{k,n:a.length,s:av(a.map(r=>r.s)),d:av(a.map(r=>r.d)),p:q.length?av(q.map(r=>r.p)):null}});
+ const wk={};R.forEach(r=>{const m=mon(r.day);(wk[m]=wk[m]||[]).push(r)});
+ const weeks=Object.keys(wk).sort().map(k=>{const a=wk[k],q=a.filter(r=>r.p!=null);return{k,n:a.length,s:av(a.map(r=>r.s)),d:av(a.map(r=>r.d)),p:q.length?av(q.map(r=>r.p)):null,hi:Math.max(...a.map(r=>r.s)),lo:Math.min(...a.map(r=>r.s))}});
+ /* 7-day rolling average at each reading */
+ R.forEach((r,i)=>{const w=R.filter(q=>q.ts<=r.ts&&q.ts>r.ts-7*864e5),wp=w.filter(q=>q.p!=null);r.as=w.reduce((n,q)=>n+q.s,0)/w.length;r.ad=w.reduce((n,q)=>n+q.d,0)/w.length;r.ap=wp.length?wp.reduce((n,q)=>n+q.p,0)/wp.length:null});
+ const hiR=R.reduce((a,b)=>b.s>a.s?b:a),loR=R.reduce((a,b)=>b.s<a.s?b:a);
+ return{R,n:R.length,s:A(r=>r.s),d:A(r=>r.d),p:P.length?A(r=>r.p):null,pp:A(r=>r.pp),map:A(r=>r.map),
+  pLo:P.length?Math.min(...P.map(r=>r.p)):null,pHi:P.length?Math.max(...P.map(r=>r.p)):null,hiR,loR,cats,byCtx,weeks,days:new Set(R.map(r=>r.day)).size}}
+
+/* screen chart: one bar per reading from bottom to top number, colored by category, with a pulse panel underneath */
+function bpDetailSVG(D,W){
+ const R=D.R,pl=40,pr=54,top=30,h1=230,gap=34,h2=92,pb=24,H=top+h1+gap+h2+pb,iw=W-pl-pr;
+ const t0=Math.min(R[0].ts,R[R.length-1].ts-864e5),t1=R[R.length-1].ts,span=Math.max(864e5,t1-t0);
+ const X=ts=>pl+((ts-t0)/span)*iw;
+ let lo=Math.floor((Math.min(...R.map(r=>r.d))-6)/10)*10,hi=Math.ceil((Math.max(...R.map(r=>r.s))+6)/10)*10;lo=Math.min(lo,60);hi=Math.max(hi,150);
+ const Y=v=>top+h1-(v-lo)/(hi-lo)*h1;
+ const PR=R.filter(r=>r.p!=null);let plo=PR.length?Math.floor((Math.min(...PR.map(r=>r.p))-4)/10)*10:50,phi=PR.length?Math.ceil((Math.max(...PR.map(r=>r.p))+4)/10)*10:90;if(phi-plo<30)phi=plo+30;
+ const y2top=top+h1+gap,Y2=v=>y2top+h2-(v-plo)/(phi-plo)*h2;
+ let g='';
+ /* gridlines */
+ for(let v=lo;v<=hi;v+=10){const yy=Y(v).toFixed(1);g+=`<line class=gr x1=${pl} x2=${pl+iw} y1=${yy} y2=${yy} style="opacity:${v%20?.45:1}"/>`+(v%20?'':`<text class=tk x=${pl-6} y=${(+yy+4).toFixed(1)} text-anchor=end>${v}</text>`)}
+ /* reference lines */
+ [[120,'#2e9d57','120'],[130,'#ef7d1a','130'],[140,'#d63a32','140'],[80,'#ef7d1a','80'],[90,'#d63a32','90']].forEach(([v,c,t])=>{if(v<lo||v>hi)return;const yy=Y(v).toFixed(1);g+=`<line x1=${pl} x2=${pl+iw} y1=${yy} y2=${yy} style="stroke:${c};stroke-width:1.2;stroke-dasharray:5 4;opacity:.8"/><text class=tk x=${pl+iw+6} y=${(+yy+4).toFixed(1)} style="fill:${c};font-weight:600">${t}</text>`});
+ /* days on the x axis */
+ const nd=Math.round(span/864e5),every=Math.max(1,Math.ceil(nd/Math.max(1,Math.floor(iw/56))));
+ for(let i=0;i<=nd;i+=every){const ds=addD(iso(new Date(t0)),i),xx=X(pd(ds).getTime()+12*36e5);if(xx>pl+iw+2)break;g+=`<text class=tk x=${xx.toFixed(1)} y=${H-6} text-anchor=middle>${md(ds)}</text><line class=gr x1=${xx.toFixed(1)} x2=${xx.toFixed(1)} y1=${y2top+h2} y2=${y2top+h2+4} />`}
+ /* readings */
+ const bw=Math.max(2.5,Math.min(7,iw/R.length*.55));
+ R.forEach(r=>{const c=BPCAT[r.cat].c,xx=X(r.ts).toFixed(1),tip=`${fd(r.day)} ${r.t}\n${r.s}/${r.d} mmHg${r.p!=null?', pulse '+r.p:''}\n${BPCAT[r.cat].name}${r.c?' · '+r.c:''}${r.n?'\n'+r.n:''}`;
+  g+=`<g><title>${esc(tip)}</title><line x1=${xx} x2=${xx} y1=${Y(r.s).toFixed(1)} y2=${Y(r.d).toFixed(1)} style="stroke:${c};stroke-width:${bw.toFixed(1)};stroke-linecap:round;opacity:.42"/><circle cx=${xx} cy=${Y(r.s).toFixed(1)} r=3.4 style="fill:${c}"/><circle cx=${xx} cy=${Y(r.d).toFixed(1)} r=3.1 style="fill:var(--card);stroke:${c};stroke-width:1.8"/></g>`});
+ /* 7-day averages */
+ const line=(f,yf,c,dash)=>{let d='';R.forEach((r,i)=>{const v=f(r);if(v==null)return;d+=(d?'L':'M')+X(r.ts).toFixed(1)+' '+yf(v).toFixed(1)});return`<path d="${d}" style="fill:none;stroke:${c};stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round${dash?';stroke-dasharray:6 4':''}"/>`};
+ if(R.length>2)g+=line(r=>r.as,Y,'var(--ink)')+line(r=>r.ad,Y,'var(--ink)',1);
+ /* pulse panel */
+ for(let v=plo;v<=phi;v+=10){const yy=Y2(v).toFixed(1);g+=`<line class=gr x1=${pl} x2=${pl+iw} y1=${yy} y2=${yy} />`+((v-plo)%20?'':`<text class=tk x=${pl-6} y=${(+yy+4).toFixed(1)} text-anchor=end>${v}</text>`)}
+ g+=`<text class=lg x=${pl} y=${y2top-10}>Pulse (bpm)</text>`;
+ if(PR.length){PR.forEach(r=>{g+=`<circle cx=${X(r.ts).toFixed(1)} cy=${Y2(r.p).toFixed(1)} r=3 style="fill:var(--ac);opacity:.55"><title>${esc(fd(r.day)+' '+r.t+': pulse '+r.p)}</title></circle>`});
+  if(PR.length>2){let d='';PR.forEach(r=>{d+=(d?'L':'M')+X(r.ts).toFixed(1)+' '+Y2(r.ap).toFixed(1)});g+=`<path d="${d}" style="fill:none;stroke:var(--ac);stroke-width:2.2;stroke-linejoin:round"/>`}
+  g+=`<text class=tk x=${pl+iw+6} y=${(Y2(PR[PR.length-1].ap??PR[PR.length-1].p)+4).toFixed(1)} style="fill:var(--ac);font-weight:600">${Math.round(PR[PR.length-1].ap??PR[PR.length-1].p)}</text>`}
+ else g+=`<text class=tk x=${pl+iw/2} y=${y2top+h2/2} text-anchor=middle>Add the pulse from your Omron to see it here.</text>`;
+ /* legend */
+ {const nw=W<520,L=nw?['Top','Bottom','7-day avg']:['Top (systolic)','Bottom (diastolic)','7-day average'],o=nw?[0,52,124]:[0,105,227];
+ g+=`<text class=lg x=${pl} y=14>mmHg</text><g transform="translate(${pl+50},4)"><circle cx=${o[0]+5} cy=6 r=3.4 style="fill:var(--ink)" /><text class=tk x=${o[0]+12} y=10>${L[0]}</text><circle cx=${o[1]+5} cy=6 r=3.1 style="fill:var(--card);stroke:var(--ink);stroke-width:1.8" /><text class=tk x=${o[1]+12} y=10>${L[1]}</text><line x1=${o[2]} x2=${o[2]+18} y1=6 y2=6 style="stroke:var(--ink);stroke-width:2.2" /><text class=tk x=${o[2]+23} y=10>${L[2]}</text></g>`}
+ return`<svg class=ch viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Blood pressure and pulse, each reading">${g}</svg>`}
+
+function bpCatStrip(D){
+ const t=D.n;return`<div class=bpstrip>${D.cats.map((n,i)=>n?`<i style="flex:${n};background:${BPCAT[i].c}" title="${BPCAT[i].name}: ${n}"></i>`:'').join('')}</div><div class=bpkey>${BPCAT.map((c,i)=>(D.cats[i]||i<4)?`<span><b style="background:${c.c}"></b>${c.name} <em>${D.cats[i]} · ${Math.round(D.cats[i]/t*100)}%</em><small>${c.rng}</small></span>`:'').join('')}</div>`}
+
+function bpDetailCard(G,W){
+ const D=bpData(G.bp);if(!D)return'<div class=empty>Add readings from your Omron in the morning check-in to see this.</div>';
+ const ts=r=>`${fd(r.day,{month:'short',day:'numeric'})} ${r.t}`;
+ return`<div class=bpstats>
+  <div><b>${D.s}/${D.d}</b>average mmHg<small>${D.n} reading${D.n==1?'':'s'} on ${D.days} day${D.days==1?'':'s'}</small></div>
+  <div><b>${D.p??'–'}</b>average pulse<small>${D.pLo!=null?`range ${D.pLo}–${D.pHi} bpm`:'no pulse logged'}</small></div>
+  <div><b>${D.hiR.s}/${D.hiR.d}</b>highest<small>${ts(D.hiR)}</small></div>
+  <div><b>${D.loR.s}/${D.loR.d}</b>lowest<small>${ts(D.loR)}</small></div>
+  <div><b>${D.pp}</b>pulse pressure<small>top minus bottom, average</small></div>
+  <div><b>${D.map}</b>mean arterial<small>average, mmHg</small></div></div>
+  ${bpDetailSVG(D,W)}
+  <h4 class=bph>How your readings fall</h4>${bpCatStrip(D)}
+  <h4 class=bph>By time of day</h4><table class=bpt><tr><th>Check-in</th><th>Readings</th><th>Average</th><th>Pulse</th><th>Category</th></tr>${D.byCtx.map(c=>`<tr><td>${esc(c.k)}</td><td>${c.n}</td><td><b>${c.s}/${c.d}</b></td><td>${c.p??'–'}</td><td><i class=bpdot style="background:${BPCAT[bpCat(c.s,c.d)].c}"></i>${BPCAT[bpCat(c.s,c.d)].name}</td></tr>`).join('')}</table>
+  <div class=mut style="margin-top:8px">Each bar is one Omron reading, from the bottom number up to the top number, colored by its category. Hover or tap a bar for the details. Dashed lines mark 120/130/140 for the top number and 80/90 for the bottom. Categories follow American Heart Association adult ranges; your doctor sets your own target.${D.cats[4]?' <b style="color:#7b2a8c">You have a reading of 180/120 or higher. Call your doctor about readings that high.</b>':''}</div>`}
 
 /* ---------- PROGRESS highlights: the creative views ---------- */
 function dayInfo(k){const l=S.logs[k];if(!l)return{lv:0,sick:false};
@@ -813,10 +908,9 @@ function highlightsHTML(){
  h+=card('Tightness gauge',gauge(),'k1');
  h+=card('Activity rings',rings(),'k1');
  h+=card('Training calendar',heatmap(pc?52:15),'wide');
- h+=card('Where symptoms show up',symMap(),'k1');
- h+=card('Personal records',prBoard(),'k2');
- h+=card('What your log shows',insights(),'k2');
- if(show){h+=card('Weekly rhythm',rhythm(),'k1');h+=card('Mood calendar',moodCal(),'k1');h+=card('Blood pressure zones',bpZones(),'k1')}
+ h+=card('Personal records',prBoard(),'k1');
+ h+=card('What your log shows',insights(),'k1');
+ if(show)h+=card('Weekly rhythm',rhythm(),'k1');
  return h+'</div>'}
 
 /* ---------- heart rate through one day ---------- */
@@ -859,12 +953,12 @@ function renderN(){
 function protTxt(pr,age){return(pr?`<div class=o style="font-size:2.2rem;color:var(--ac);margin-top:8px">${pr} g / day</div><div class=mut>About ${Math.round(pr/4)} g at each of 4 meals, or ${Math.round(pr/3)} g at each of 3.</div>`:'<div class=mut style="margin-top:8px">Enter your weight for a daily target (1.6 g per kg).</div>')+(age>=50?'<div class=mut style="margin-top:6px">At 50 and over, ask your clinician about B12 and vitamin D levels, and spread protein evenly across meals.</div>':'')}
 
 /* ---------- REPORT (on screen, then download or print) ---------- */
-const PC={a:'#111',b:'#9a9a9a',c:'#c62828'};
+const PC={a:'#1f4e79',b:'#9aa5b1',c:'#c62828'};
 const REPCSS=`.rp{color:#000;background:#fff;font:12.5px/1.4 Barlow,Arial,sans-serif}
 .rp h1{font:700 24px Oswald,"Arial Narrow",sans-serif;margin:0 0 2px}.rp h2{font:700 15px Oswald,"Arial Narrow",sans-serif;margin:16px 0 6px;padding-bottom:3px;border-bottom:2px solid #000}
 .rp .s{color:#555}.rp table{width:100%;border-collapse:collapse;margin:4px 0 8px}.rp th,.rp td{border:1px solid #999;padding:4px 6px;text-align:left;font-size:11.5px;vertical-align:top}.rp th{background:#eee}
 .rp .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}.rp .kp div{border:1px solid #999;padding:6px;text-align:center;font-size:11px}.rp .kp b{display:block;font:700 20px Oswald,"Arial Narrow",sans-serif}
-.rp .pg{break-inside:avoid}.rp svg{width:100%;height:auto;display:block}.rp .gr{stroke:#ddd}.rp .tk{fill:#444;font:11px Arial,sans-serif}.rp .lg{fill:#000;font:600 11px Arial,sans-serif}
+.rp{--card:#fff;--ink:#111;--ac:#1f4e79;--mut:#555;--bd:#ccc}.rp h3{font:700 12.5px Barlow,Arial,sans-serif;margin:12px 0 4px;color:#1f4e79}.rp .pr{display:grid;grid-template-columns:1fr 1fr;gap:16px}.rp .pr h3{margin-top:6px}.rp .bpstrip{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px}.rp .bpstrip i{display:block}.rp .bpkey{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px;font-size:11px}.rp .bpkey b{display:inline-block;width:9px;height:9px;margin-right:4px}.rp .bpkey em{font-style:normal;color:#555}.rp .bpkey small{display:block;color:#666}.rp .pg{break-inside:avoid}.rp svg{width:100%;height:auto;display:block}.rp .gr{stroke:#ddd}.rp .tk{fill:#444;font:11px Arial,sans-serif}.rp .lg{fill:#000;font:600 11px Arial,sans-serif}
 .rp .ul{display:inline-block;border-bottom:1px solid #000;width:56px;height:14px;vertical-align:bottom}.rp .ln{margin:7px 0}.rp .nt{border-bottom:1px solid #000;height:24px}.rp td.wr{height:32px;color:#aaa;font-size:10px}`;
 const FRAMED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 function docHTML(title,body){return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;600&display=swap"><style>body{margin:0;background:#fff}.wrap{max-width:780px;margin:0 auto;padding:20px 16px}.np{position:sticky;top:0;background:#fff;padding:10px 0;border-bottom:1px solid #ccc;margin-bottom:14px;font:14px Arial,sans-serif}.np button{font:600 15px Arial,sans-serif;padding:10px 18px;background:#111;color:#fff;border:0;border-radius:6px;cursor:pointer;margin-right:10px}@page{margin:12mm}@media print{.np{display:none}.wrap{padding:0;max-width:none}}${REPCSS}</style></head><body><div class="wrap rp"><div class="np"><button onclick="window.print()">Print or save as PDF</button>In the print window, choose Save as PDF to keep a copy.</div>${body}</div></body></html>`}
@@ -917,42 +1011,69 @@ function restore(txt){try{const x=JSON.parse(txt);if(x&&x.logs&&x.plan){S=Object
 /* ---------- report content, described once and drawn as HTML or PDF ---------- */
 function repSpec(from){
  const G=agg(from),W=G.wk.map(md),B=[];
- const H=s=>B.push({t:'h2',s}),Tb=(head,body)=>B.push({t:'table',head,body}),P=s=>B.push({t:'p',s}),Ch=o=>B.push({t:'chart',o});
+ const H=s=>B.push({t:'h2',s}),H3=s=>B.push({t:'h3',s}),Tb=(head,body,o)=>B.push(Object.assign({t:'table',head,body},o||{})),P=s=>B.push({t:'p',s}),Ch=(o,h)=>B.push({t:'chart',o,h}),Pair=(a,b)=>B.push({t:'pair',items:[a,b].filter(Boolean)});
+ const D=bpData(G.bp),pn=G.sy.filter(s=>s.p!=null).map(s=>s.p),amh=G.hr.filter(x=>x.c=='Morning'||x.c=='Resting (Watch)').map(x=>num(x.b)).filter(Boolean);
  B.push({t:'h1',s:S.set.name+'’s Training Log'},{t:'sub',s:`Progress report, ${fd(G.from)} to ${fd(G.to)}. Printed ${fd(today())}.`});
  B.push({t:'kpi',items:[[G.ad,'active days'],[G.ld,'lifting days'],[Math.round(G.tv).toLocaleString(),'lb lifted'],[Math.round(G.tw/G.nw),'walk min / week'],[Math.round(G.ts/G.nw),'stretch min / week']]});
- H('Weekly lifting volume (weight × reps)');Ch({type:'bar',labels:W,series:[{name:'Volume',data:G.wk.map(k=>G.A[k].v),c:PC.a}]});
- H('Walking and stretching, minutes per week');Ch({type:'bar',labels:W,series:[{name:'Walk',data:G.wk.map(k=>G.A[k].w),c:PC.a},{name:'Stretch',data:G.wk.map(k=>G.A[k].s),c:PC.b}]});
- H('Weekly summary');Tb(['Week of','Active days','Lifting days','Volume (lb)','Walk (min)','Stretch (min)'],G.wk.map(k=>[fd(k),G.A[k].days,G.A[k].l,Math.round(G.A[k].v).toLocaleString(),G.A[k].w,G.A[k].s]));
- const en=Object.keys(G.ex).sort();H('Lift progress (top weight, lb)');
+ B.push({t:'kpi',items:[[pn.length?av(pn,1)+'/10':'–','avg tightness'],[D?D.s+'/'+D.d:'–','avg blood pressure'],[D&&D.p!=null?D.p:'–','avg pulse (Omron)'],[amh.length?av(amh):'–','avg morning HR'],[G.sleep.length?av(G.sleep.map(s=>s.h).filter(v=>v!=null),1)+' h':'–','avg sleep']]});
+
+ /* 1. Training */
+ H('Training');
+ Pair({s:'Lifting volume per week (lb × reps)',o:{type:'bar',labels:W,series:[{name:'Volume',data:G.wk.map(k=>G.A[k].v),c:PC.a}]}},{s:'Walking and stretching (min per week)',o:{type:'bar',labels:W,series:[{name:'Walk',data:G.wk.map(k=>G.A[k].w),c:PC.a},{name:'Stretch',data:G.wk.map(k=>G.A[k].s),c:PC.b}]}});
+ H3('Weekly summary');Tb(['Week of','Active days','Lifting days','Volume (lb)','Walk (min)','Stretch (min)'],G.wk.map(k=>[fd(k),G.A[k].days,G.A[k].l,Math.round(G.A[k].v).toLocaleString(),G.A[k].w,G.A[k].s]));
+ const en=Object.keys(G.ex).sort();H3('Lift progress (top weight, lb)');
  if(en.length)Tb(['Lift','Sessions','First','Latest','Change'],en.map(n=>{const a=G.ex[n],f=a[0],z=a[a.length-1],c=Math.round((z.w-f.w)*10)/10;return[n,a.length,`${f.w} (${fd(f.d)})`,`${z.w} (${fd(z.d)})`,(c>0?'+':'')+c]}));else P('No weights logged in this range.');
- const pn=G.sy.filter(s=>s.p!=null).map(s=>s.p);H('Tightness and numbness');
- if(G.sy.length){P((pn.length?`Average tightness ${av(pn,1)}/10 over ${pn.length} entries. `:'')+'Numbness scale: 0 none, 1 mild, 2 worse.');Ch({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Tightness',data:G.sy.map(s=>s.p),c:PC.c},{name:'Numbness',data:G.sy.map(s=>s.t),c:PC.b,dash:1}],min:0,max:10,span:1});Tb(['Date','Tightness','Numbness','Notes'],G.sy.slice(-25).map(s=>[fd(s.d),s.p??'',s.tl,s.n]))}else P('Nothing logged in this range.');
  const sn=Object.keys(G.sides).sort();
- if(sn.length){H('Right vs. left (reps or seconds per session)');Tb(['Exercise','Sessions','First R / L','Latest R / L','Right as % of left'],sn.map(n=>{const a=G.sides[n],f=a[0],z=a[a.length-1];return[n,a.length,`${f.r} / ${f.l} (${fd(f.d)})`,`${z.r} / ${z.l} (${fd(z.d)})`,z.l?Math.round(z.r/z.l*100)+'%':'']}))}
+ if(sn.length){H3('Right vs. left (reps or seconds per session)');Tb(['Exercise','Sessions','First R / L','Latest R / L','Right as % of left'],sn.map(n=>{const a=G.sides[n],f=a[0],z=a[a.length-1];return[n,a.length,`${f.r} / ${f.l} (${fd(f.d)})`,`${z.r} / ${z.l} (${fd(z.d)})`,z.l?Math.round(z.r/z.l*100)+'%':'']}))}
+ const lk=Object.keys(G.loc);
+ if(lk.length){H3('Where I trained');Tb(['Location','Workouts','Share'],lk.map(x=>[x,G.loc[x],Math.round(G.loc[x]/G.ld*100)+'%']))}
+ if(G.skips.length){H3('Skipped workouts');Tb(['Date','Workout','Missed or shifted','Reasons','Note'],G.skips.map(s=>[fd(s.d),s.w,s.m=='shift'?'Shifted':'Missed',s.r.join(', '),s.n]))}
+
+ /* 2. Back and leg recovery */
+ H('Back and leg recovery');
+ if(G.sy.length){P((pn.length?`Average tightness ${av(pn,1)}/10 over ${pn.length} days, highest ${Math.max(...pn)}. `:'')+'Numbness scale: 0 none, 1 mild, 2 worse.');
+  Ch({type:'line',labels:G.sy.map(s=>md(s.d)),series:[{name:'Tightness 0–10',data:G.sy.map(s=>s.p),c:PC.c},{name:'Numbness 0–2',data:G.sy.map(s=>s.t),c:PC.b,dash:1}],min:0,max:10,span:1},130);
+  const wk={};G.sy.forEach(x=>(wk[mon(x.d)]=wk[mon(x.d)]||[]).push(x));
+  H3('Week by week');Tb(['Week of','Days logged','Avg tightness','Highest','Days with numbness','Days marked worse'],Object.keys(wk).sort().map(k=>{const a=wk[k],p=a.map(x=>x.p).filter(v=>v!=null);return[fd(k),a.length,p.length?av(p,1):'',p.length?Math.max(...p):'',a.filter(x=>x.t>0).length,a.filter(x=>x.t==2).length]}));
+  const nt=G.sy.filter(x=>x.n);if(nt.length){H3('Notes');Tb(['Date','Tightness','Numbness','Note'],nt.slice(-25).map(s=>[fd(s.d),s.p??'',s.tl,s.n]))}}
+ else P('No tightness logged in this range.');
  const ak=REG.filter(([id])=>G.areas[id]);
- if(ak.length){H('Where symptoms were marked (days)');Tb(['Area','Days with tightness','Days with numbness'],ak.map(([id,n])=>[n,G.areas[id].p,G.areas[id].t]))}
- if(G.sleep.length){H('Sleep');P(`Average ${av(G.sleep.map(s=>s.h),1)??'–'} hours over ${G.sleep.length} nights`+(G.sleep.some(s=>s.q)?`, quality ${av(G.sleep.map(s=>s.q),1)} out of 5.`:'.'));Ch({type:'bar',labels:G.sleep.map(s=>md(s.d)),series:[{name:'Hours',data:G.sleep.map(s=>s.h),c:PC.a}]})}
- if(G.body.length){H('Body weight (lb)');Ch({type:'line',labels:G.body.map(b=>md(b.d)),series:[{name:'lb',data:G.body.map(b=>num(b.v)),c:PC.a}],zero:false})}
+ if(ak.length){H3('Where symptoms were marked (days)');Tb(['Area','Days with tightness','Days with numbness'],ak.map(([id,n])=>[n,G.areas[id].p,G.areas[id].t]))}
+ if(G.sleep.length){H3('Sleep');P(`Average ${av(G.sleep.map(s=>s.h).filter(v=>v!=null),1)??'–'} hours over ${G.sleep.length} nights`+(G.sleep.some(s=>s.q)?`, quality ${av(G.sleep.map(s=>s.q).filter(Boolean),1)} out of 5.`:'.'));Ch({type:'bar',labels:G.sleep.map(s=>md(s.d)),series:[{name:'Hours',data:G.sleep.map(s=>s.h),c:PC.a}]},110)}
+
+ /* 3. Heart and blood pressure */
+ H('Heart and blood pressure');
+ if(D){P(`${D.n} Omron reading${D.n==1?'':'s'} on ${D.days} day${D.days==1?'':'s'}. Average ${D.s}/${D.d} mmHg`+(D.p!=null?`, pulse ${D.p} bpm (${D.pLo}–${D.pHi})`:'')+`. Highest ${D.hiR.s}/${D.hiR.d} on ${fd(D.hiR.day)}, lowest ${D.loR.s}/${D.loR.d} on ${fd(D.loR.day)}. Average pulse pressure ${D.pp}, mean arterial pressure ${D.map}.`);
+  B.push({t:'bpd',D});B.push({t:'bpcat',D});
+  Pair({s:'By time of day',tb:{head:['Check-in','Readings','Average','Pulse','Category'],body:D.byCtx.map(c=>[c.k,c.n,c.s+'/'+c.d,c.p??'',BPCAT[bpCat(c.s,c.d)].name])}},{s:'Week by week',tb:{head:['Week of','Readings','Average','Top range','Pulse'],body:D.weeks.map(w=>[fd(w.k,{month:'short',day:'numeric'}),w.n,w.s+'/'+w.d,w.lo+'–'+w.hi,w.p??''])}});
+  if(D.cats[4])P('One or more readings were 180/120 or higher. Readings that high are worth calling a doctor about.');}
+ else P('No blood pressure readings in this range.');
  const by={};G.hr.forEach(x=>(by[x.c]=by[x.c]||[]).push(num(x.b)));
- if(G.hrr.length){H('Daily heart rate range (bpm)');const his=G.hrr.map(x=>x.hi).filter(v=>v!=null),los=G.hrr.map(x=>x.lo).filter(v=>v!=null);P((his.length?`Highs average ${av(his)}, highest ${Math.max(...his)}. `:'')+(los.length?`Lows average ${av(los)}, lowest ${Math.min(...los)}.`:''));Ch({type:'line',labels:G.hrr.map(x=>md(x.d)),series:[{name:'High',data:G.hrr.map(x=>x.hi),c:PC.c},{name:'Low',data:G.hrr.map(x=>x.lo),c:PC.a}],zero:false,span:1});Tb(['Date','High','Low'],G.hrr.slice(-21).map(x=>[fd(x.d),x.hi??'',x.lo??'']))}H('Heart rate by check-in (bpm)');
- if(G.hr.length)Tb(['Check-in','Readings','Average','Low','High'],HRC.filter(c=>by[c]).map(c=>[c,by[c].length,av(by[c]),Math.min(...by[c]),Math.max(...by[c])]));else P('No readings in this range.');
+ const hrTb=G.hr.length?{head:['Check-in','Readings','Average','Low','High'],body:HRC.filter(c=>by[c]).map(c=>[c,by[c].length,av(by[c]),Math.min(...by[c]),Math.max(...by[c])])}:null;
+ if(G.hrr.length){const his=G.hrr.map(x=>x.hi).filter(v=>v!=null),los=G.hrr.map(x=>x.lo).filter(v=>v!=null);
+  Pair({s:'Daily heart rate range (bpm)',o:{type:'line',labels:G.hrr.map(x=>md(x.d)),series:[{name:'High',data:G.hrr.map(x=>x.hi),c:PC.c},{name:'Low',data:G.hrr.map(x=>x.lo),c:PC.a}],zero:false,span:1},note:(his.length?`Highs average ${av(his)}, highest ${Math.max(...his)}. `:'')+(los.length?`Lows average ${av(los)}, lowest ${Math.min(...los)}.`:'')},hrTb&&{s:'Heart rate by check-in (bpm)',tb:hrTb})}
+ else if(hrTb){H3('Heart rate by check-in (bpm)');Tb(hrTb.head,hrTb.body)}
  const nr=[...G.hr.filter(x=>x.src!='health'&&noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.b+' bpm',c:x.c,n:noteTxt(x)})),...G.bp.filter(x=>noteTxt(x)).map(x=>({d:x.d,t:x.t,v:x.s+'/'+x.dia,c:x.c,n:noteTxt(x)}))].sort((a,b)=>(a.d+a.t)<(b.d+b.t)?-1:1);
- if(nr.length){H('Heart rate and blood pressure notes');Tb(['Date','Time','Reading','Check-in','Note'],nr.slice(-25).map(x=>[fd(x.d),x.t,x.v,x.c,x.n]))}
- const bk=[...new Set(G.bp.map(x=>x.d))];H('Blood pressure (mmHg)');
- if(G.bp.length){P(`Average ${av(G.bp.map(x=>num(x.s)))}/${av(G.bp.map(x=>num(x.dia)))} over ${G.bp.length} readings.`);Ch({type:'line',labels:bk.map(md),series:[{name:'Systolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.s)))),c:PC.c},{name:'Diastolic',data:bk.map(d=>av(G.bp.filter(x=>x.d==d).map(x=>num(x.dia)))),c:PC.a}],zero:false});Tb(['Date','Time','BP','Pulse','Check-in'],G.bp.slice(-20).map(x=>[fd(x.d),x.t,x.s+'/'+x.dia,x.p||'',x.c]))}else P('No readings in this range.');
- const tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));H('Mood and energy');
- if(G.mood.length){P(`Average ${av(G.mood.map(m=>m.v),1)} out of 5 over ${G.mood.length} check-ins. `+Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]+' ('+x[1]+')').join(', '));Tb(['Date','Time','Mood','Tags and notes'],G.mood.slice(-15).map(m=>[fd(m.d),m.t,m.v+'/5',(m.g||[]).join(', ')+(m.n?': '+m.n:'')]))}else P('No check-ins in this range.');
- H('Daily activity (Apple Fitness)');
- if(G.act.length){const m=f=>av(G.act.map(a=>hasV(a[f])?num(a[f]):null).filter(v=>v!=null));const parts=[[m('steps'),' steps'],[m('mv'),' Move cal'],[m('ex'),' exercise min'],[av(G.act.map(a=>hasV(a.mi)?num(a.mi):null).filter(v=>v!=null),1),' mi']].filter(x=>x[0]!=null).map(x=>x[0].toLocaleString()+x[1]);if(parts.length)P(`Daily average over ${G.act.length} day${G.act.length>1?'s':''}: ${parts.join(', ')}. Goals: ${S.set.gmv} Move cal, ${S.set.gex} exercise min.`)}
- if(G.act.length)Tb(['Date','Steps','Miles','Move','Exercise',...(STAND()?['Stand']:[])],G.act.slice(-21).map(a=>[fd(a.d),a.steps??'',a.mi??'',a.mv??'',a.ex??'',...(STAND()?[a.st??'']:[])]));else P('No activity in this range.');
- const lk=Object.keys(G.loc);H('Where I trained');
- if(lk.length)Tb(['Location','Workouts','Share'],lk.map(x=>[x,G.loc[x],Math.round(G.loc[x]/G.ld*100)+'%']));else P('No workouts in this range.');
- if(G.skips.length){H('Skipped workouts');Tb(['Date','Workout','Missed or shifted','Reasons','Note'],G.skips.map(s=>[fd(s.d),s.w,s.m=='shift'?'Shifted':'Missed',s.r.join(', '),s.n]))}
- H('Sick days');
- if(G.eps.length)Tb(['Dates','Days','Illness and notes'],G.eps.map(e=>[fd(e.s)+(e.n>1?' to '+fd(e.e):''),e.n,([...e.t].join(', ')||'Not specified')+(e.m.length?': '+e.m.join('; '):'')]));else P('None in this range.');
- const mk=S.meds.filter(m=>Object.keys(S.logs).some(k=>k>=G.from&&k<=G.to&&(S.logs[k].meds||{})[m]));
- if(mk.length){const dd=Object.keys(S.logs).filter(k=>k>=G.from&&k<=G.to).length||1;H('Medicines and supplements');Tb(['Name','Days ticked','Days logged'],mk.map(m=>[m,Object.keys(S.logs).filter(k=>k>=G.from&&k<=G.to&&(S.logs[k].meds||{})[m]).length,dd]))}
- B.push({t:'foot',s:'Personal tracking record, not medical advice. Share with your surgeon or physical therapist if helpful.'});
+ if(nr.length){H3('Heart rate and blood pressure notes');Tb(['Date','Time','Reading','Check-in','Note'],nr.slice(-25).map(x=>[fd(x.d),x.t,x.v,x.c,x.n]))}
+ if(D){H3(`Every Omron reading (${D.n>60?'latest 60 of '+D.n:D.n})`);Tb(['Date','Time','BP (mmHg)','Pulse','Category','Check-in'],D.R.slice(-60).map(r=>[fd(r.day),r.t,r.s+'/'+r.d,r.p??'',BPCAT[r.cat].name,r.c]),{cat:1,small:1})}
+
+ /* 4. Body and daily activity */
+ H('Body and daily activity');
+ const tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));
+ const mk=[...new Set(G.mood.map(x=>x.d))];
+ Pair(G.body.length?{s:'Body weight (lb)',o:{type:'line',labels:G.body.map(b=>md(b.d)),series:[{name:'lb',data:G.body.map(b=>num(b.v)),c:PC.a}],zero:false}}:{s:'Body weight (lb)',note:'No weights logged in this range.'},
+  G.mood.length?{s:'Mood (1 awful to 5 great)',o:{type:'line',labels:mk.map(md),series:[{name:'Mood',data:mk.map(d=>av(G.mood.filter(x=>x.d==d).map(x=>x.v),1)),c:PC.a}],min:1,max:5},note:`Average ${av(G.mood.map(m=>m.v),1)} over ${G.mood.length} check-ins.`+(Object.keys(tg).length?' Most common: '+Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]+' ('+x[1]+')').join(', ')+'.':'')}:{s:'Mood',note:'No check-ins in this range.'});
+ if(G.act.length){const m=f=>av(G.act.map(a=>hasV(a[f])?num(a[f]):null).filter(v=>v!=null));const parts=[[m('steps'),' steps'],[m('mv'),' Move cal'],[m('ex'),' exercise min'],[av(G.act.map(a=>hasV(a.mi)?num(a.mi):null).filter(v=>v!=null),1),' mi']].filter(x=>x[0]!=null).map(x=>x[0].toLocaleString()+x[1]);
+  H3('Apple Fitness');if(parts.length)P(`Daily average over ${G.act.length} day${G.act.length>1?'s':''}: ${parts.join(', ')}. Goals: ${S.set.gmv} Move cal, ${S.set.gex} exercise min.`);
+  Ch({type:'bar',labels:G.act.map(a=>md(a.d)),series:[{name:'Steps',data:G.act.map(a=>num(a.steps)||null),c:PC.a}]},95)}
+ const wl={};Object.keys(S.logs).filter(k=>k>=G.from&&k<=G.to).forEach(k=>{(wl[mon(k)]=wl[mon(k)]||[]).push(k)});
+ const wa=(ks,f)=>{const v=ks.map(f).filter(x=>x!=null&&!isNaN(x));return v.length?av(v,1):''};
+ H3('Week by week');Tb(['Week of','Sleep (h)','Mood','Steps','Move cal','Exercise min','Sick days'],Object.keys(wl).sort().map(k=>{const ks=wl[k],L=d=>S.logs[d],A=(d,f)=>{const a=L(d).act;return a&&hasV(a[f])?num(a[f]):null};
+  return[fd(k),wa(ks,d=>L(d).sleep&&hasV(L(d).sleep.h)?num(L(d).sleep.h):null),wa(ks,d=>(L(d).mood||[]).length?av(L(d).mood.map(x=>x.v),1):null),(x=>x===''?'':Math.round(x).toLocaleString())(wa(ks,d=>A(d,'steps'))),(x=>x===''?'':Math.round(x))(wa(ks,d=>A(d,'mv'))),(x=>x===''?'':Math.round(x))(wa(ks,d=>A(d,'ex'))),ks.filter(d=>L(d).sick).length||''] }));
+ if(G.eps.length){H3('Sick days');Tb(['Dates','Days','Illness and notes'],G.eps.map(e=>[fd(e.s)+(e.n>1?' to '+fd(e.e):''),e.n,([...e.t].join(', ')||'Not specified')+(e.m.length?': '+e.m.join('; '):'')]))}
+ const mds=S.meds.filter(m=>Object.keys(S.logs).some(k=>k>=G.from&&k<=G.to&&(S.logs[k].meds||{})[m]));
+ if(mds.length){const dd=Object.keys(S.logs).filter(k=>k>=G.from&&k<=G.to).length||1;H3('Medicines and supplements');Tb(['Name','Days ticked','Days logged'],mds.map(m=>[m,Object.keys(S.logs).filter(k=>k>=G.from&&k<=G.to&&(S.logs[k].meds||{})[m]).length,dd]))}
+ B.push({t:'foot',s:'Personal tracking record, not medical advice. Blood pressure categories follow American Heart Association adult ranges; your doctor sets your own target. Share with your surgeon, physical therapist or doctor if helpful.'});
  return B}
 function sheetSpec(){
  const B=[{t:'h1',s:S.set.name+'’s Training Log: week sheet'},{t:'sub',s:`Week of ${fd(pw,{month:'long',day:'numeric',year:'numeric'})}. Tightness 0–10. Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.`}];
@@ -968,15 +1089,20 @@ function sheetSpec(){
   B.push({t:'line',s:'Steps ________   Move ______  Exercise ______'+(STAND()?'  Stand ______':'')});
   B.push({t:'notes'})}
  return B}
+function tblHTML(b){return`<table class=pg><tr>${b.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${b.body.map(r=>`<tr>${r.map((c,i)=>`<td${b.blank&&i?' class=wr':''}>${esc(c).replace(/\n/g,'<br><small>')}</td>`).join('')}</tr>`).join('')}</table>`}
 function specHTML(B){return B.map(b=>{
  if(b.t=='h1')return`<h1>${esc(b.s)}</h1>`;
  if(b.t=='sub')return`<div class=s>${esc(b.s)}</div>`;
  if(b.t=='kpi')return`<div class=kp>${b.items.map(i=>`<div><b>${esc(i[0])}</b>${esc(i[1])}</div>`).join('')}</div>`;
  if(b.t=='h2')return`<h2>${esc(b.s)}</h2>`;
+ if(b.t=='h3')return`<h3>${esc(b.s)}</h3>`;
+ if(b.t=='pair')return`<div class="pr pg">${b.items.map(it=>`<div><h3>${esc(it.s)}</h3>${it.o?chart(Object.assign({w:330,h:170},it.o)):''}${it.tb?tblHTML(it.tb):''}${it.note?`<div class=s>${esc(it.note)}</div>`:''}</div>`).join('')}</div>`;
+ if(b.t=='bpd')return`<div class=pg>${bpDetailSVG(b.D,680)}</div>`;
+ if(b.t=='bpcat')return`<div class=pg style="margin:8px 0">${bpCatStrip(b.D)}</div>`;
  if(b.t=='p')return`<div class=s>${esc(b.s)}</div>`;
  if(b.t=='foot')return`<p class=s style="margin-top:12px">${esc(b.s)}</p>`;
- if(b.t=='chart')return`<div class=pg>${chart(Object.assign({w:680,h:200},b.o))}</div>`;
- if(b.t=='table')return`<table class=pg><tr>${b.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${b.body.map(r=>`<tr>${r.map((c,i)=>`<td${b.blank&&i?' class=wr':''}>${esc(c).replace(/\n/g,'<br><small>')}</td>`).join('')}</tr>`).join('')}</table>`;
+ if(b.t=='chart')return`<div class=pg>${chart(Object.assign({w:680,h:b.h?Math.round(b.h*1.35):200},b.o))}</div>`;
+ if(b.t=='table')return tblHTML(b);
  if(b.t=='line')return`<div class=ln>${esc(b.s)}</div>`;
  if(b.t=='notes')return`<div class=nt></div>`;
  return''}).join('')}
@@ -987,39 +1113,90 @@ const sheetBody=()=>specHTML(sheetSpec());
 function hexRGB(h){if(h.length==4)h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];return[1,3,5].map(i=>parseInt(h.substr(i,2),16))}
 function pdfChart(doc,x0,y0,W,H,o){
  const ser=o.series.filter(s=>s.data.some(v=>v!=null&&!isNaN(v)));
- if(!ser.length||!o.labels.length){doc.setFontSize(9);doc.setTextColor(90);doc.text('Nothing logged in this range.',x0,y0+12);return 18}
- const pl=34,pr=6,pt=ser.length>1?18:6,pb=16,vals=ser.flatMap(s=>s.data).filter(v=>v!=null&&!isNaN(v));
+ if(!ser.length||!o.labels.length){doc.setFontSize(8.5);doc.setTextColor(110);doc.text('Nothing logged in this range.',x0,y0+12);return 18}
+ const pl=30,pr=6,pt=ser.length>1?16:6,pb=15,vals=ser.flatMap(s=>s.data).filter(v=>v!=null&&!isNaN(v));
  let lo=o.min??(o.zero===false?Math.min(...vals):Math.min(0,...vals)),hi=o.max??Math.max(...vals);
  if(o.zero===false&&o.min==null){const pad=(hi-lo)*.15||3;lo-=pad;hi+=pad}if(hi<=lo)hi=lo+1;
  const st=nice((hi-lo)/4);if(o.min==null)lo=Math.floor(lo/st)*st;if(o.max==null)hi=Math.ceil(hi/st)*st;
  const n=o.labels.length,iw=W-pl-pr,ih=H-pt-pb,bar=o.type=='bar';
  const X=i=>x0+pl+(bar?(i+.5)*iw/n:(n<2?iw/2:i*iw/(n-1))),Y=v=>y0+pt+ih-(v-lo)/(hi-lo)*ih;
- doc.setFontSize(7);doc.setTextColor(70);doc.setLineWidth(.5);doc.setLineDashPattern([],0);
- for(let v=lo;v<=hi+st/1e6;v+=st){doc.setDrawColor(215);doc.line(x0+pl,Y(v),x0+W-pr,Y(v));doc.text(fmtN(v),x0+pl-4,Y(v)+2.5,{align:'right'})}
- const every=Math.max(1,Math.ceil(n/Math.max(1,Math.floor(iw/34))));
+ doc.setFont('helvetica','normal');doc.setFontSize(6.8);doc.setTextColor(95);doc.setLineDashPattern([],0);
+ for(let v=lo;v<=hi+st/1e6;v+=st){doc.setDrawColor(228);doc.setLineWidth(.4);doc.line(x0+pl,Y(v),x0+W-pr,Y(v));doc.text(fmtN(v),x0+pl-4,Y(v)+2.3,{align:'right'})}
+ doc.setDrawColor(120);doc.setLineWidth(.6);doc.line(x0+pl,Y(lo),x0+W-pr,Y(lo));
+ const every=Math.max(1,Math.ceil(n/Math.max(1,Math.floor(iw/32))));
  o.labels.forEach((l,i)=>{if(i%every==0)doc.text(String(l),X(i),y0+H-4,{align:'center'})});
- const k=ser.length,bw=Math.max(1.5,Math.min(22,iw/n*.72/k));
+ const k=ser.length,bw=Math.max(1.2,Math.min(20,iw/n*.7/k));
  ser.forEach((s,j)=>{const c=hexRGB(s.c);doc.setFillColor(...c);doc.setDrawColor(...c);
-  if(bar)s.data.forEach((v,i)=>{if(v==null||isNaN(v)||!v)return;const y=Y(Math.max(v,lo));doc.rect(X(i)-k*bw/2+j*bw,Math.min(y,Y(0)),bw-.6,Math.abs(Y(0)-y),'F')});
-  else{doc.setLineWidth(1.4);doc.setLineDashPattern(s.dash?[4,3]:[],0);let p=null;
+  if(bar)s.data.forEach((v,i)=>{if(v==null||isNaN(v)||!v)return;const y=Y(Math.max(v,lo));doc.rect(X(i)-k*bw/2+j*bw,Math.min(y,Y(0)),bw-.5,Math.abs(Y(0)-y),'F')});
+  else{doc.setLineWidth(1.2);doc.setLineDashPattern(s.dash?[3,2.5]:[],0);let p=null;
    s.data.forEach((v,i)=>{if(v==null||isNaN(v)){if(!o.span)p=null;return}const q=[X(i),Y(v)];if(p)doc.line(p[0],p[1],q[0],q[1]);p=q});
-   doc.setLineDashPattern([],0);if(n<=45)s.data.forEach((v,i)=>{if(v!=null&&!isNaN(v))doc.circle(X(i),Y(v),1.6,'F')})}});
- if(ser.length>1){let lx=x0+pl;doc.setFontSize(8);doc.setTextColor(0);ser.forEach(s=>{doc.setFillColor(...hexRGB(s.c));doc.rect(lx,y0+2,8,8,'F');doc.text(s.name,lx+11,y0+9);lx+=22+doc.getTextWidth(s.name)})}
+   doc.setLineDashPattern([],0);if(n<=40)s.data.forEach((v,i)=>{if(v!=null&&!isNaN(v))doc.circle(X(i),Y(v),1.25,'F')})}});
+ if(ser.length>1){doc.setFontSize(7.2);doc.setTextColor(40);let tw=ser.reduce((n,s)=>n+18+doc.getTextWidth(s.name),0),lx=x0+W-pr-tw;ser.forEach(s=>{doc.setFillColor(...hexRGB(s.c));doc.rect(lx,y0+3,6,6,'F');doc.text(s.name,lx+9,y0+8.5);lx+=18+doc.getTextWidth(s.name)})}
  return H}
+/* blood pressure detail: a bar per reading, colored by category, with a pulse panel underneath */
+function pdfBP(doc,x0,y0,W,D){
+ const R=D.R,pl=30,pr=26,top=16,h1=150,gap=22,h2=52,pb=14,H=top+h1+gap+h2+pb,iw=W-pl-pr;
+ const t0=Math.min(R[0].ts,R[R.length-1].ts-864e5),t1=R[R.length-1].ts,span=Math.max(864e5,t1-t0),X=ts=>x0+pl+(ts-t0)/span*iw;
+ let lo=Math.floor((Math.min(...R.map(r=>r.d))-6)/10)*10,hi=Math.ceil((Math.max(...R.map(r=>r.s))+6)/10)*10;lo=Math.min(lo,60);hi=Math.max(hi,150);
+ const Y=v=>y0+top+h1-(v-lo)/(hi-lo)*h1;
+ const PR=R.filter(r=>r.p!=null);let plo=PR.length?Math.floor((Math.min(...PR.map(r=>r.p))-4)/10)*10:50,phi=PR.length?Math.ceil((Math.max(...PR.map(r=>r.p))+4)/10)*10:90;if(phi-plo<30)phi=plo+30;
+ const y2=y0+top+h1+gap,Y2=v=>y2+h2-(v-plo)/(phi-plo)*h2;
+ doc.setFont('helvetica','normal');doc.setFontSize(6.8);doc.setLineDashPattern([],0);
+ for(let v=lo;v<=hi;v+=10){doc.setDrawColor(v%20?240:226);doc.setLineWidth(.4);doc.line(x0+pl,Y(v),x0+pl+iw,Y(v));if(!(v%20)){doc.setTextColor(95);doc.text(String(v),x0+pl-4,Y(v)+2.3,{align:'right'})}}
+ [[120,'#2e9d57'],[130,'#ef7d1a'],[140,'#d63a32'],[80,'#ef7d1a'],[90,'#d63a32']].forEach(([v,c])=>{if(v<lo||v>hi)return;doc.setDrawColor(...hexRGB(c));doc.setLineWidth(.7);doc.setLineDashPattern([3,2.5],0);doc.line(x0+pl,Y(v),x0+pl+iw,Y(v));doc.setLineDashPattern([],0);doc.setTextColor(...hexRGB(c));doc.setFont('helvetica','bold');doc.text(String(v),x0+pl+iw+4,Y(v)+2.3);doc.setFont('helvetica','normal')});
+ const bw=Math.max(1.2,Math.min(4,iw/R.length*.5));
+ R.forEach(r=>{const c=hexRGB(BPCAT[r.cat].c),x=X(r.ts),lt=c.map(v=>Math.round(v+(255-v)*.55));doc.setDrawColor(...lt);doc.setLineWidth(bw);doc.setLineCap&&doc.setLineCap('round');doc.line(x,Y(r.s),x,Y(r.d));doc.setLineCap&&doc.setLineCap('butt');
+  doc.setFillColor(...c);doc.circle(x,Y(r.s),1.7,'F');doc.setFillColor(255,255,255);doc.setDrawColor(...c);doc.setLineWidth(.8);doc.circle(x,Y(r.d),1.5,'FD')});
+ const pline=(f,yf,c,dash)=>{doc.setDrawColor(...c);doc.setLineWidth(1.1);doc.setLineDashPattern(dash?[3,2]:[],0);let p=null;R.forEach(r=>{const v=f(r);if(v==null)return;const q=[X(r.ts),yf(v)];if(p)doc.line(p[0],p[1],q[0],q[1]);p=q});doc.setLineDashPattern([],0)};
+ if(R.length>2){pline(r=>r.as,Y,[20,20,20]);pline(r=>r.ad,Y,[20,20,20],1)}
+ /* pulse */
+ doc.setFontSize(7.2);doc.setTextColor(40);doc.setFont('helvetica','bold');doc.text('Pulse (bpm)',x0+pl,y2-6);doc.setFont('helvetica','normal');doc.setFontSize(6.8);
+ for(let v=plo;v<=phi;v+=10){doc.setDrawColor(232);doc.setLineWidth(.4);doc.line(x0+pl,Y2(v),x0+pl+iw,Y2(v));if(!((v-plo)%20)){doc.setTextColor(95);doc.text(String(v),x0+pl-4,Y2(v)+2.3,{align:'right'})}}
+ const A=hexRGB(PC.a);doc.setFillColor(...A.map(v=>Math.round(v+(255-v)*.45)));PR.forEach(r=>doc.circle(X(r.ts),Y2(r.p),1.2,'F'));
+ if(PR.length>2){doc.setDrawColor(...A);doc.setLineWidth(1.1);let p=null;PR.forEach(r=>{const q=[X(r.ts),Y2(r.ap)];if(p)doc.line(p[0],p[1],q[0],q[1]);p=q})}
+ doc.setDrawColor(120);doc.setLineWidth(.6);doc.line(x0+pl,y2+h2,x0+pl+iw,y2+h2);
+ const nd=Math.round(span/864e5),every=Math.max(1,Math.ceil(nd/Math.floor(iw/34)));doc.setTextColor(95);
+ for(let i=0;i<=nd;i+=every){const ds=addD(iso(new Date(t0)),i),x=X(pd(ds).getTime()+432e5);if(x>x0+pl+iw)break;doc.text(md(ds),x,y0+H-3,{align:'center'})}
+ /* legend */
+ doc.setFontSize(7.2);doc.setTextColor(40);let lx=x0+pl;doc.setFillColor(20,20,20);doc.circle(lx+2,y0+5,1.7,'F');doc.text('Top (systolic)',lx+6,y0+7.5);lx+=8+doc.getTextWidth('Top (systolic)')+10;
+ doc.setDrawColor(20,20,20);doc.setFillColor(255,255,255);doc.setLineWidth(.8);doc.circle(lx+2,y0+5,1.5,'FD');doc.text('Bottom (diastolic)',lx+6,y0+7.5);lx+=8+doc.getTextWidth('Bottom (diastolic)')+10;
+ doc.setLineWidth(1.1);doc.line(lx,y0+5,lx+12,y0+5);doc.text('7-day average',lx+15,y0+7.5);lx+=17+doc.getTextWidth('7-day average')+10;doc.setLineDashPattern([2,1.5],0);doc.line(lx,y0+5,lx+12,y0+5);doc.setLineDashPattern([],0);doc.text('bottom, 7-day average',lx+15,y0+7.5);
+ return H}
+function pdfCat(doc,x0,y0,W,D){
+ let x=x0;const t=D.n;D.cats.forEach((n,i)=>{if(!n)return;const w=n/t*W;doc.setFillColor(...hexRGB(BPCAT[i].c));doc.rect(x,y0,Math.max(w-1,1),8,'F');x+=w});
+ const cw=W/5;BPCAT.forEach((c,i)=>{if(i==4&&!D.cats[4])return;const xx=x0+i*cw;doc.setFillColor(...hexRGB(c.c));doc.rect(xx,y0+14,6,6,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(20);doc.text(c.name,xx+9,y0+19.5);const nw=doc.getTextWidth(c.name);doc.setFont('helvetica','normal');doc.setTextColor(90);doc.text(`${D.cats[i]} · ${Math.round(D.cats[i]/t*100)}%`,xx+12+nw,y0+19.5);doc.setFontSize(6.5);doc.text(c.rng,xx+9,y0+28)});
+ return 34}
 function specPDF(B){
- const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),M=40,PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),CW=PW-2*M;
- let y=M;const need=h=>{if(y+h>PH-M){doc.addPage();y=M}};
- const fix=s=>String(s??'').replace(/[^\x20-\x7E\n×–’—°]/g,'');
- B.forEach((b,i)=>{
-  if(b.t=='h1'){doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(0);doc.text(fix(b.s),M,y+14);y+=22}
-  else if(b.t=='sub'||b.t=='p'||b.t=='foot'||b.t=='line'){doc.setFont('helvetica','normal');doc.setFontSize(b.t=='line'?9.5:9);doc.setTextColor(b.t=='line'?0:85);const L=doc.splitTextToSize(fix(b.s),CW);need(L.length*12+4);doc.text(L,M,y+9);y+=L.length*12+(b.t=='line'?6:4)}
-  else if(b.t=='kpi'){need(46);const n=b.items.length,w=(CW-(n-1)*6)/n;b.items.forEach((it,j)=>{const x=M+j*(w+6);doc.setDrawColor(150);doc.setLineWidth(.6);doc.rect(x,y+4,w,38);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(0);doc.text(fix(it[0]),x+w/2,y+22,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.text(fix(it[1]),x+w/2,y+35,{align:'center'})});y+=50}
-  else if(b.t=='h2'){let q=i+1;while(B[q]&&B[q].t=='p')q++;const nx=B[q],extra=nx&&nx.t=='chart'?160:nx&&nx.t=='table'?50:24;need(22+(b.keep?120:extra));y+=8;doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(0);doc.text(fix(b.s),M,y+10);doc.setLineWidth(1.2);doc.setDrawColor(0);doc.line(M,y+14,M+CW,y+14);y+=20}
-  else if(b.t=='chart'){need(150);y+=pdfChart(doc,M,y,CW,140,b.o)+6}
-  else if(b.t=='table'){doc.autoTable({startY:y,margin:{left:M,right:M},head:[b.head.map(fix)],body:b.body.map(r=>r.map(fix)),theme:'grid',styles:{fontSize:8,cellPadding:3,textColor:0,lineColor:150,lineWidth:.5,minCellHeight:b.blank?24:0},headStyles:{fillColor:[232,232,232],textColor:0,fontStyle:'bold'},
-   didParseCell:d=>{if(b.blank&&d.section=='body'&&d.column.index>0){d.cell.styles.textColor=170;d.cell.styles.fontSize=6.5}},rowPageBreak:'avoid'});y=doc.lastAutoTable.finalY+8}
-  else if(b.t=='notes'){need(22);doc.setFontSize(8);doc.setTextColor(90);doc.text('Notes',M,y+8);doc.setDrawColor(0);doc.setLineWidth(.5);doc.line(M+30,y+18,M+CW,y+18);y+=26}});
- const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120);doc.text(`Page ${p} of ${n}`,PW-M,PH-20,{align:'right'})}
+ const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'}),M=40,PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),CW=PW-2*M,BOT=PH-M-8;
+ let y=M;const need=h=>{if(y+h>BOT){doc.addPage();y=M}};
+ const fix=s=>String(s??'').replace(/[^\x20-\x7E\n×–’—°·]/g,'').replace(/·/g,'-');
+ const NAV=hexRGB(PC.a);
+ const tbl=(b,x,w,sy)=>{doc.autoTable({startY:sy,margin:{left:x,right:PW-x-w},tableWidth:w,head:[b.head.map(fix)],body:b.body.map(r=>r.map(fix)),theme:'grid',
+   styles:{fontSize:b.small?7.4:8,cellPadding:b.small?2.2:3,textColor:20,lineColor:205,lineWidth:.4,minCellHeight:b.blank?24:0},headStyles:{fillColor:NAV,textColor:255,fontStyle:'bold'},alternateRowStyles:b.blank?{}:{fillColor:[245,247,250]},
+   didParseCell:d=>{if(b.blank&&d.section=='body'&&d.column.index>0){d.cell.styles.textColor=170;d.cell.styles.fontSize=6.5}
+    if(b.cat&&d.section=='body'&&d.column.index==4){const c=BPCAT.find(c=>c.name==d.cell.raw);if(c){d.cell.styles.textColor=hexRGB(c.c);d.cell.styles.fontStyle='bold'}}},rowPageBreak:'avoid'});return doc.lastAutoTable.finalY};
+ const est=b=>!b?0:b.t=='chart'?(b.h||140)+10:b.t=='pair'?170:b.t=='bpd'?270:b.t=='table'?18+Math.min(3,b.body.length)*15:b.t=='p'?30:20;
+ const drawB=(b,i)=>{if(b.done)return;
+  if(b.t=='h1'){doc.setFont('helvetica','bold');doc.setFontSize(19);doc.setTextColor(...NAV);doc.text(fix(b.s),M,y+15);y+=23}
+  else if(b.t=='sub'||b.t=='p'||b.t=='foot'||b.t=='line'){doc.setFont('helvetica','normal');doc.setFontSize(b.t=='line'?9.5:b.t=='foot'?7.5:8.8);doc.setTextColor(b.t=='line'?0:70);const L=doc.splitTextToSize(fix(b.s),CW);need(L.length*11.5+4);doc.text(L,M,y+9);y+=L.length*11.5+(b.t=='line'?6:5)}
+  else if(b.t=='kpi'){need(44);const n=b.items.length,w=(CW-(n-1)*6)/n;b.items.forEach((it,j)=>{const x=M+j*(w+6);doc.setFillColor(245,247,250);doc.setDrawColor(215);doc.setLineWidth(.5);doc.roundedRect(x,y+2,w,36,3,3,'FD');doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...NAV);doc.text(fix(it[0]),x+w/2,y+19,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(70);doc.text(fix(it[1]),x+w/2,y+31,{align:'center'})});y+=42}
+  else if(b.t=='h2'){let q=i+1;while(B[q]&&B[q].t=='p')q++;need(34+(b.keep?120:B[q]&&B[q].t=='bpd'?70:est(B[q])));y+=10;doc.setFillColor(...NAV);doc.rect(M,y,CW,18,'F');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(255);doc.text(fix(b.s).toUpperCase(),M+7,y+12.5);y+=25}
+  else if(b.t=='h3'){let q=i+1;while(B[q]&&B[q].t=='p')q++;need(18+Math.min(est(B[q]),80));y+=4;doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...NAV);doc.text(fix(b.s),M,y+9);doc.setDrawColor(200);doc.setLineWidth(.5);doc.line(M,y+12.5,M+CW,y+12.5);y+=17}
+  else if(b.t=='chart'){const h=b.h||140;need(h+6);y+=pdfChart(doc,M,y,CW,h,b.o)+6}
+  else if(b.t=='bpd'){if(y+272>BOT&&B[i+1]&&B[i+1].t=='bpcat'&&B[i+2]&&B[i+2].t=='pair'&&BOT-y>150){drawB(B[i+1],i+1);drawB(B[i+2],i+2);B[i+1].done=B[i+2].done=1}need(272);y+=pdfBP(doc,M,y,CW,b.D)+8}
+  else if(b.t=='bpcat'){need(38);y+=pdfCat(doc,M,y,CW,b.D)+6}
+  else if(b.t=='pair'){const g=16,w=b.items.length>1?(CW-g)/2:CW,hasTb=b.items.some(it=>it.tb);
+   need(hasTb?60:150);const ys=[];
+   b.items.forEach((it,j)=>{const x=M+j*(w+g);let yy=y;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...NAV);doc.text(fix(it.s),x,yy+9);doc.setDrawColor(200);doc.setLineWidth(.5);doc.line(x,yy+12.5,x+w,yy+12.5);yy+=17;
+    if(it.o)yy+=pdfChart(doc,x,yy,w,120,it.o)+4;
+    if(it.tb){const p0=doc.getNumberOfPages();yy=tbl(it.tb,x,w,yy);if(doc.getNumberOfPages()>p0)doc.setPage(p0)}
+    if(it.note){doc.setFont('helvetica','normal');doc.setFontSize(7.8);doc.setTextColor(70);const L=doc.splitTextToSize(fix(it.note),w);doc.text(L,x,yy+8);yy+=L.length*10+4}
+    ys.push(yy)});
+   y=Math.max(...ys)+8;doc.setPage(doc.getNumberOfPages())}
+  else if(b.t=='table'){y=tbl(b,M,CW,y)+8}
+  else if(b.t=='notes'){need(22);doc.setFontSize(8);doc.setTextColor(90);doc.text('Notes',M,y+8);doc.setDrawColor(0);doc.setLineWidth(.5);doc.line(M+30,y+18,M+CW,y+18);y+=26}};
+ B.forEach(drawB);B.forEach(b=>delete b.done);
+ const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(130);doc.setDrawColor(215);doc.setLineWidth(.5);doc.line(M,PH-30,PW-M,PH-30);doc.text(fix(S.set.name+'’s Training Log'),M,PH-20);doc.text(`Page ${p} of ${n}`,PW-M,PH-20,{align:'right'})}
  return doc}
 function makePDF(spec,name,btn,open){const o=btn.textContent;
  try{const doc=specPDF(spec);
