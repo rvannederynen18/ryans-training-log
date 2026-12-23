@@ -889,7 +889,9 @@ const fmtN=v=>Math.abs(v)>=10000?Math.round(v/1000)+'k':Math.abs(v)>=1000?(Math.
 function chart(o){
  const ser=o.series.filter(s=>s.data.some(v=>v!=null&&!isNaN(v)));
  if(!ser.length||!o.labels.length)return`<div class=empty>${esc(o.none||'Nothing logged yet.')}</div>`;
- const W=Math.max(280,Math.round(o.w||chartW())),H=o.h||210,pl=44,pr=12,pt=ser.length>1||o.legend?28:12,pb=26;
+ const W=Math.max(280,Math.round(o.w||chartW())),pl=44,pr=12,pb=26;
+ const LG=[];if(ser.length>1||o.legend){let lx=pl,ly=6;ser.forEach(s=>{const w=26+s.name.length*7.2;if(lx+w>W-pr&&lx>pl){lx=pl;ly+=20}LG.push([lx,ly,s]);lx+=w})}
+ const pt=LG.length?LG[LG.length-1][1]+22:12,H=(o.h||210)+(pt>28?pt-28:0);
  const vals=ser.flatMap(s=>s.data).filter(v=>v!=null&&!isNaN(v));
  let lo=o.min??(o.zero===false?Math.min(...vals):Math.min(0,...vals)),hi=o.max??Math.max(...vals);
  if(o.zero===false&&o.min==null){const pad=(hi-lo)*.15||3;lo-=pad;hi+=pad}
@@ -908,7 +910,7 @@ function chart(o){
    g+=`<path d="${d}" style="fill:none;stroke:${c};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round${s.dash?';stroke-dasharray:6 5':''}"/>`;
    if(n<=45||s.tips)s.data.forEach((v,i)=>{if(v!=null&&!isNaN(v)){const tp=s.tips&&s.tips[i];g+=`<circle cx=${x(i).toFixed(1)} cy=${y(v).toFixed(1)} r=${tp?5:3.2} style="fill:${c}${tp?';stroke:var(--card);stroke-width:1.5':''}">${tp?`<title>${esc(tp)}</title>`:''}</circle>`}})}});
  if(o.band)g=`<rect x=${pl} width=${iw} y=${y(o.band[1]).toFixed(1)} height=${(y(o.band[0])-y(o.band[1])).toFixed(1)} style="fill:${o.band[2]};opacity:.12"/>`+g;
- if(ser.length>1||o.legend){let lx=pl;ser.forEach(s=>{g+=`<rect x=${lx} y=6 width=12 height=12 rx=2 style="fill:${s.c}" /><text class=lg x=${lx+17} y=16>${esc(s.name)}</text>`;lx+=26+s.name.length*7.2})}
+ LG.forEach(([lx,ly,s])=>{g+=`<rect x=${lx} y=${ly} width=12 height=12 rx=2 style="fill:${s.c}${s.dash?';opacity:.55':''}" /><text class=lg x=${lx+17} y=${ly+10}>${esc(s.name)}</text>`});
  return`<svg class=ch viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.title||'Chart')}">${g}</svg>`}
 const isPC=()=>{const v=(S.set||{}).view||'auto';return v=='pc'||(v=='auto'&&innerWidth>=900)};
 let CWF=0;
@@ -1131,7 +1133,8 @@ function renderP(){
  const slp=G.sleep.slice(-60);
  h+=card('Sleep',chart({type:'bar',labels:slp.map(s=>md(s.d)),series:[{name:'Hours',data:slp.map(s=>s.h),c:C1,tips:slp.map(s=>s.q?SLQ[s.q-1]+' sleep':'')}],title:'Sleep hours'}),slp.length?`Average ${av(slp.map(s=>s.h),1)??'–'} hours`+(slp.some(s=>s.q)?`, quality ${av(slp.map(s=>s.q),1)} out of 5`:'')+'. Hover a bar for that night’s quality.':'Log it each morning in the check-in.');
  const hk=[...new Set([...G.hr.map(x=>x.d),...G.hrr.map(x=>x.d)])].sort(),rr=d=>G.hrr.find(x=>x.d==d)||{},gb=(d,c)=>av(G.hr.filter(x=>x.d==d&&c.includes(x.c)).map(x=>num(x.b))),hn=(d,c)=>G.hr.filter(x=>x.d==d&&c.includes(x.c)&&noteTxt(x)).map(x=>`${x.t} ${x.b} bpm: ${noteTxt(x)}`).join('\n');
- h+=card('Heart rate',chart({type:'line',labels:hk.map(md),series:[{name:'Morning',data:hk.map(d=>gb(d,['Morning','Resting (Watch)'])),c:C1,tips:hk.map(d=>hn(d,['Morning']))},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))},{name:'Watch',data:hk.map(d=>gb(d,['Watch'])),c:C4},{name:'Daily high',data:hk.map(d=>rr(d).hi??null),c:C4,dash:1},{name:'Daily low',data:hk.map(d=>rr(d).lo??null),c:C2,dash:1}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, averaged per day. Bigger dots have a note: hover or tap them to read it.',1);
+ const rest=d=>gb(d,['Resting (Watch)']),rN=G.hr.filter(x=>x.c=='Resting (Watch)').length,ravg=d=>av(G.hr.filter(x=>x.c=='Resting (Watch)'&&x.d<=d&&x.d>addD(d,-7)).map(x=>num(x.b)),1);
+ h+=card('Heart rate',chart({type:'line',h:300,labels:hk.map(md),series:[{name:'Resting (Watch)',data:hk.map(rest),c:C1},...(rN>=3?[{name:'Resting, 7-day avg',data:hk.map(ravg),c:C1,dash:1}]:[]),{name:'Morning check',data:hk.map(d=>gb(d,['Morning'])),c:'var(--ok)',tips:hk.map(d=>hn(d,['Morning']))},{name:'Through the day (Watch)',data:hk.map(d=>gb(d,['Watch'])),c:C4},{name:'Before exercise',data:hk.map(d=>gb(d,PRE)),c:C2,tips:hk.map(d=>hn(d,PRE))},{name:'After exercise',data:hk.map(d=>gb(d,POST)),c:C3,tips:hk.map(d=>hn(d,POST))},{name:'Daily high',data:hk.map(d=>rr(d).hi??null),c:C3,dash:1},{name:'Daily low',data:hk.map(d=>rr(d).lo??null),c:C2,dash:1}],zero:false,span:1,title:'Heart rate'}),'Beats per minute, one dot per day. <b>Resting</b> is the number to watch: lower over the months means a fitter heart. <b>Through the day</b> is the average of the readings you sync, so it moves with what you were doing. Bigger dots have a note: hover or tap them.',1);
  const bk=[...new Set(G.bp.map(x=>x.d))];
  CWF=1;h+=card('Blood pressure and pulse',bpDetailCard(G,chartW()),'Every reading from your Omron cuff, with the pulse it took.');CWF=0;
  const mk=[...new Set(G.mood.map(x=>x.d))],tg={};G.mood.forEach(m=>(m.g||[]).forEach(x=>tg[x]=(tg[x]||0)+1));const top=Object.entries(tg).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -2047,7 +2050,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.23.1018',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.23.1021',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
