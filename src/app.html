@@ -16,7 +16,7 @@ nav button.on{color:var(--ink);border-color:var(--ac)}
 main{max-width:760px;margin:0 auto;padding:12px 14px 190px}
 </style>
 <header>
-<div class="top"><h1 id="brand">Ryan’s <b>Training</b> Log</h1><button id="sync" title="Where your log is saved. Tap to sync."><i></i><span>Saved on this device</span></button><button class="vb" id="vbtn">Phone view</button><button class="ib" id="fs" aria-label="Full screen">⛶</button></div>
+<div class="top"><h1 id="brand" aria-label="Ryan’s Training Log"></h1><button id="sync" title="Where your log is saved. Tap to sync."><i></i><span>Saved on this device</span></button><button class="vb" id="vbtn">Phone view</button><button class="ib" id="fs" aria-label="Full screen">⛶</button></div>
 <nav aria-label="Sections"><button data-tab="t" class="on">Today</button><button data-tab="p">Progress</button><button data-tab="n">Fuel</button><button data-tab="r">Report</button><button data-tab="s">Setup</button></nav>
 <div id="fsn" hidden style="max-width:760px;margin:0 auto;padding:4px 14px 8px;font-size:.9rem;color:var(--mut)">Full screen isn't available here. On an iPhone or iPad, tap Share, then Add to Home Screen.</div>
 </header>
@@ -212,6 +212,17 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .lvt i{position:relative;display:block;height:26px;border-radius:5px;background:var(--bd);opacity:.55}.lvt i.pa{background:var(--ac);opacity:.85}.lvt i.on{background:var(--ok);opacity:1;outline:2px solid var(--ink)}
 .lvt i s{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:.6rem;color:#fff;letter-spacing:-1px}.lvt i small{position:absolute;right:3px;bottom:1px;font-size:.6rem;color:var(--mut);font-style:normal}
 .phone .lvt>div{grid-template-columns:1fr}.phone .lvt b{margin-top:4px}
+</style>
+<style>
+#brand{display:flex;align-items:center;gap:8px;overflow:visible;padding:0}
+.lgmark{width:46px;height:38px;flex:none}
+.lgw{display:flex;flex-direction:column;line-height:1;min-width:0}
+.lgw small{font:700 .72rem "Barlow Condensed","Oswald","Arial Narrow",sans-serif;letter-spacing:.22em;color:var(--mut);margin-bottom:1px}
+.lgw span{font:italic 900 1.75rem "Barlow Condensed","Oswald","Arial Narrow",sans-serif;letter-spacing:.01em;color:var(--ink);white-space:nowrap}
+.lgw em{font-style:italic;color:#e8441c}
+.phone .lgmark{width:32px;height:27px}.phone .lgw span{font-size:1.22rem}.phone .lgw small{font-size:.56rem;letter-spacing:.18em}.phone #brand{gap:6px}
+.rlogo{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:2px solid #111;margin-bottom:6px}.rlogo .lgw small{color:#555}.rlogo .lgw span{color:#111}
+.rp .rlogo+h1{font:700 13px Barlow,Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em;margin:4px 0 0;text-align:right}
 </style>
 <!--@VENDOR@-->
 <script>
@@ -1165,7 +1176,7 @@ function repSpec(from){
  const G=agg(from),W=G.wk.map(md),B=[];
  const H=s=>B.push({t:'h2',s}),H3=s=>B.push({t:'h3',s}),Tb=(head,body,o)=>B.push(Object.assign({t:'table',head,body},o||{})),P=s=>B.push({t:'p',s}),Ch=(o,h)=>B.push({t:'chart',o,h}),Pair=(a,b)=>B.push({t:'pair',items:[a,b].filter(Boolean)});
  const D=bpData(G.bp),pn=G.sy.filter(s=>s.p!=null).map(s=>s.p),amh=G.hr.filter(x=>x.c=='Morning'||x.c=='Resting (Watch)').map(x=>num(x.b)).filter(Boolean);
- B.push({t:'h1',s:S.set.name+'’s Training Log'},{t:'sub',s:`Progress report, ${fd(G.from)} to ${fd(G.to)}. Printed ${fd(today())}.`});
+ B.push({t:'h1',s:S.set.name+'’s Training Log',s2:'Progress report'},{t:'sub',s:`Progress report, ${fd(G.from)} to ${fd(G.to)}. Printed ${fd(today())}.`});
  B.push({t:'kpi',items:[[G.ad,'active days'],[G.ld,'lifting days'],[Math.round(G.tv).toLocaleString(),'lb lifted'],[Math.round(G.tw/G.nw),'walk min / week'],[Math.round(G.ts/G.nw),'stretch min / week']]});
  B.push({t:'kpi',items:[[pn.length?av(pn,1)+'/10':'–','avg tightness'],[D?D.s+'/'+D.d:'–','avg blood pressure'],[D&&D.p!=null?D.p:'–','avg pulse (Omron)'],[amh.length?av(amh):'–','avg morning HR'],[G.sleep.length?av(G.sleep.map(s=>s.h).filter(v=>v!=null),1)+' h':'–','avg sleep']]});
 
@@ -1232,7 +1243,7 @@ function repSpec(from){
  B.push({t:'foot',s:'Personal tracking record, not medical advice. Blood pressure categories follow American Heart Association adult ranges; your doctor sets your own target. Share with your surgeon, physical therapist or doctor if helpful.'});
  return B}
 function sheetSpec(){
- const B=[{t:'h1',s:S.set.name+'’s Training Log: week sheet'},{t:'sub',s:`Week of ${fd(pw,{month:'long',day:'numeric',year:'numeric'})}. Tightness 0–10. Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.`}];
+ const B=[{t:'h1',s:S.set.name+'’s Training Log: week sheet',s2:'Week sheet'},{t:'sub',s:`Week of ${fd(pw,{month:'long',day:'numeric',year:'numeric'})}. Tightness 0–10. Stop or modify anything that causes increasing radiating pain, new tingling or worsening numbness.`}];
  for(let i=0;i<7;i++){const ds=addD(pw,i),dn=planDay(ds),ex=planOf(ds)[dn]||[];
   B.push({t:'h2',s:`${dayName(ds)} ${md(ds)}: ${dayTitle(dn,ds)}`+(dn!=dayName(ds)?` (moved from ${dn})`:''),keep:1});
   B.push({t:'line',s:'Sleep ______ h   Quality: Poor  Fair  OK  Good  Great'});
@@ -1247,7 +1258,7 @@ function sheetSpec(){
  return B}
 function tblHTML(b){return`<table class=pg><tr>${b.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${b.body.map(r=>`<tr>${r.map((c,i)=>`<td${b.blank&&i?' class=wr':''}>${esc(c).replace(/\n/g,'<br><small>')}</td>`).join('')}</tr>`).join('')}</table>`}
 function specHTML(B){return B.map(b=>{
- if(b.t=='h1')return`<h1>${esc(b.s)}</h1>`;
+ if(b.t=='h1')return`<div class=rlogo>${logoHTML()}</div>${b.s2?`<h1>${esc(b.s2)}</h1>`:''}`;
  if(b.t=='sub')return`<div class=s>${esc(b.s)}</div>`;
  if(b.t=='kpi')return`<div class=kp>${b.items.map(i=>`<div><b>${esc(i[0])}</b>${esc(i[1])}</div>`).join('')}</div>`;
  if(b.t=='h2')return`<h2>${esc(b.s)}</h2>`;
@@ -1333,7 +1344,8 @@ function specPDF(B){
     if(b.cat&&d.section=='body'&&d.column.index==4){const c=BPCAT.find(c=>c.name==d.cell.raw);if(c){d.cell.styles.textColor=hexRGB(c.c);d.cell.styles.fontStyle='bold'}}},rowPageBreak:'avoid'});return doc.lastAutoTable.finalY};
  const est=b=>!b?0:b.t=='chart'?(b.h||140)+10:b.t=='pair'?170:b.t=='bpd'?270:b.t=='table'?18+Math.min(3,b.body.length)*15:b.t=='p'?30:20;
  const drawB=(b,i)=>{if(b.done)return;
-  if(b.t=='h1'){doc.setFont('helvetica','bold');doc.setFontSize(19);doc.setTextColor(...NAV);doc.text(fix(b.s),M,y+15);y+=23}
+  if(b.t=='h1'){if(LOGO_PNG){const h=40,w=h*LOGO_PNG.r;doc.addImage(LOGO_PNG.src,'PNG',M,y,w,h);if(b.s2){doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...NAV);doc.text(fix(b.s2).toUpperCase(),M+CW,y+h-6,{align:'right'})}doc.setDrawColor(20);doc.setLineWidth(1.4);doc.line(M,y+h+6,M+CW,y+h+6);y+=h+14}
+   else{doc.setFont('helvetica','bold');doc.setFontSize(19);doc.setTextColor(...NAV);doc.text(fix(b.s),M,y+15);y+=23}}
   else if(b.t=='sub'||b.t=='p'||b.t=='foot'||b.t=='line'){doc.setFont('helvetica','normal');doc.setFontSize(b.t=='line'?9.5:b.t=='foot'?7.5:8.8);doc.setTextColor(b.t=='line'?0:70);const L=doc.splitTextToSize(fix(b.s),CW);need(L.length*11.5+4);doc.text(L,M,y+9);y+=L.length*11.5+(b.t=='line'?6:5)}
   else if(b.t=='kpi'){need(44);const n=b.items.length,w=(CW-(n-1)*6)/n;b.items.forEach((it,j)=>{const x=M+j*(w+6);doc.setFillColor(246,246,246);doc.setDrawColor(210);doc.setLineWidth(.5);doc.roundedRect(x,y+2,w,36,3,3,'FD');doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...NAV);doc.text(fix(it[0]),x+w/2,y+19,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(70);doc.text(fix(it[1]),x+w/2,y+31,{align:'center'})});y+=42}
   else if(b.t=='h2'){let q=i+1;while(B[q]&&B[q].t=='p')q++;need(34+(b.keep?120:B[q]&&B[q].t=='bpd'?70:est(B[q])));y+=10;doc.setFillColor(...NAV);doc.rect(M,y,CW,18,'F');doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(255);doc.text(fix(b.s).toUpperCase(),M+7,y+12.5);y+=25}
@@ -1447,6 +1459,29 @@ mi=Distance
 rhr=RHR</pre>
  <div class=mut>The Shortcut opens the log in Safari. If you use the Home Screen icon, Google sync keeps both the same.</div></details>
  <label class=ck style="margin-top:10px"><input type=checkbox data-s=half ${S.set.half?'checked':''}>Halve steps and distance from Apple Health. Your iPhone and Watch both count them, and the Shortcut adds the two. Turn off if you only carry one of them.</label><div class=row style="margin-top:10px"><a class="btn alt" href="${SC_URL}">Run the Shortcut now</a></div></div>`}
+
+/* ---------- logo: slanted badge with a dumbbell whose bar is a heartbeat, plus a heavy italic wordmark ---------- */
+const BRAND='#e8441c';
+const LOGO_MARK=`<svg class=lgmark viewBox="0 0 48 40" aria-hidden="true"><path d="M10 1H48L38 39H0Z" fill="${BRAND}"/><g fill="#fff"><rect x="8" y="12" width="5" height="16" rx="1"/><rect x="13.5" y="15" width="3" height="10" rx="1"/><rect x="35" y="12" width="5" height="16" rx="1"/><rect x="31.5" y="15" width="3" height="10" rx="1"/></g><path d="M16.5 20H20.5L23 13L26.5 27L29 20H31.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+function logoHTML(){const n=(S.set.name||'Ryan').toUpperCase();return`${LOGO_MARK}<span class=lgw><small>${esc(n)}’S</small><span>TRAINING <em>LOG</em></span></span>`}
+/* the same logo drawn on a canvas, for the PDF (made once the fonts have loaded) */
+let LOGO_PNG=null;
+async function makeLogoPNG(){
+ try{await document.fonts.load('italic 900 60px "Barlow Condensed"');await document.fonts.load('700 30px "Barlow Condensed"')}catch(e){}
+ const n=(S.set.name||'Ryan').toUpperCase()+'’S',sc=4,c=document.createElement('canvas'),x=c.getContext('2d');
+ const big='italic 900 '+(46*sc)+'px "Barlow Condensed","Oswald","Arial Narrow",sans-serif',sm='700 '+(15*sc)+'px "Barlow Condensed","Oswald","Arial Narrow",sans-serif';
+ x.font=big;const w1=x.measureText('TRAINING ').width,w2=x.measureText('LOG').width;
+ const W=Math.ceil(66*sc+w1+w2+8*sc),H=60*sc;c.width=W;c.height=H;
+ /* badge */
+ const m=sc*1.2;x.save();x.translate(0,(H-40*m)/2);x.scale(m,m);
+ x.fillStyle=BRAND;x.beginPath();x.moveTo(10,1);x.lineTo(48,1);x.lineTo(38,39);x.lineTo(0,39);x.closePath();x.fill();
+ x.fillStyle='#fff';const rr=(a,b,w,h)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,1):x.rect(a,b,w,h);x.fill()};rr(8,12,5,16);rr(13.5,15,3,10);rr(35,12,5,16);rr(31.5,15,3,10);
+ x.strokeStyle='#fff';x.lineWidth=2.6;x.lineJoin='round';x.lineCap='round';x.beginPath();x.moveTo(16.5,20);x.lineTo(20.5,20);x.lineTo(23,13);x.lineTo(26.5,27);x.lineTo(29,20);x.lineTo(31.5,20);x.stroke();x.restore();
+ /* words */
+ const tx=66*sc;x.textBaseline='alphabetic';
+ x.font=sm;x.fillStyle='#555';if('letterSpacing' in x)x.letterSpacing=(3*sc)+'px';x.fillText(n,tx+2*sc,17*sc);if('letterSpacing' in x)x.letterSpacing='0px';
+ x.font=big;x.fillStyle='#111';x.fillText('TRAINING ',tx,55*sc);x.fillStyle=BRAND;x.fillText('LOG',tx+w1,55*sc);
+ LOGO_PNG={src:c.toDataURL('image/png'),r:W/H};return LOGO_PNG}
 
 /* ---------- render ---------- */
 function render(){({t:renderT,p:renderP,n:renderN,r:renderR,s:renderS})[tab]();
@@ -1603,7 +1638,7 @@ setInterval(()=>{if(T.run&&T.m=='cd'&&tcur()<=0){T.run=false;T.r=0;wake(false);a
 
 /* ---------- settings ---------- */
 function lum(h){const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]}
-function brand(){$('#brand').innerHTML=`${esc(S.set.name)}’s <b>Training</b> Log`}
+function brand(){const b=$('#brand');b.innerHTML=logoHTML();b.setAttribute('aria-label',S.set.name+'’s Training Log');LOGO_PNG=null;makeLogoPNG()}
 function applySet(){const s=S.set,r=document.documentElement;s.theme=='auto'?r.removeAttribute('data-mode'):r.setAttribute('data-mode',s.theme);
  const a=/^#[0-9a-f]{6}$/i.test(s.acc)?s.acc:'#2f8cff';r.style.setProperty('--ac',a);const L=lum(a);r.style.setProperty('--acx',(1.05)/(L+.05)>(L+.05)/.05?'#fff':'#0b0c0d');
  r.style.fontSize=(16*(s.size||100)/100)+'px';brand();wake(s.awake)}
