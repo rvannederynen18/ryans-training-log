@@ -767,6 +767,8 @@ function norm(){
  if(!S.set.col||typeof S.set.col!='object')S.set.col={};
  if(!hasV(S.goal))S.goal=70;
  if(!S.lv||typeof S.lv!='object'||!S.lv.start){const t=today(),m=mon(t);S.lv={start:m==t?t:addD(m,7),hist:[],best:1}}if(!Array.isArray(S.lv.hist))S.lv.hist=[];
+ if(!S.lv.m0104){S.lv.m0104=1;const lifted=Object.keys(S.logs).some(k=>k>='2026-12-28'&&Object.values(S.logs[k].ex||{}).some(o=>(o.s||[]).some(s=>s&&(num(s[1])>0||num(s[3])>0||num(s[4])>0||s[2]))));
+  if(S.lv.start=='2026-12-28'&&!lifted&&!S.lv.hist.some(h=>h.res)){S.lv.start='2027-01-04';S.lv.hist=[]}}
  if(!S.pmod||typeof S.pmod!='object')S.pmod={};S.pmod.swap=S.pmod.swap||{};S.pmod.hide=Array.isArray(S.pmod.hide)?S.pmod.hide:[];S.pmod.add=S.pmod.add||{};if(!S.ltype||typeof S.ltype!='object')S.ltype={};
 }
 norm();
@@ -1009,7 +1011,7 @@ function workoutHTML(l){
  if(l.skip)return skippedHTML(l,d);
  let h=`<div class=sub><h4>Where are you training?</h4><div class=chips>${S.locs.map(x=>`<button class="chip ${l.loc==x?'on':''}" data-loc="${esc(x)}">${esc(x)}</button>`).join('')}</div>${l.loc&&!S.locs.includes(l.loc)?`<div class=mut style="margin-top:6px">Logged at: ${esc(l.loc)}</div>`:''}</div>`;
  if(ex.length)h+=skipUI(d);
- if(!ex.length)h+=`<div class=empty>${lvAt(cd)<1?'Starter week: no lifts yet. Your walk and stretch count.':'No lifts today. Walks and stretching still count toward your level.'}</div>`;
+ if(!ex.length)h+=`<div class=empty>${lvAt(cd)<1?'Recovery week: no lifts yet. Your walk and stretch count.':'No lifts today. Walks and stretching still count toward your level.'}</div>`;
  ex.forEach((e,ei)=>{const s=(E[e.id]&&E[e.id].s)||[],n=Math.max(e.ps||3,s.length),lf=lastFor(e.n),top=lf?lf.s.reduce((a,x)=>num(x[0])>num(a[0])?x:a,lf.s[0]):null,sd=isSide(e);
   h+=`<div class=ex><div class=row style="flex-wrap:nowrap"><button class=nm data-tip=${e.id} aria-expanded="${!!OPEN[e.id]}">${esc(e.n)}<span>${OPEN[e.id]?'▴ Hide tips':'▾ Tips and demo videos'}</span></button><button class=x data-del="${esc(e.n)}" title="Take this exercise out of every level">Remove</button></div>
   <div class=last>Target <b>${esc(e.t||'–')}</b>${top?` · Last time (${md(lf.d)}): <b>${top[0]?esc(top[0])+' lb × ':''}${sd&&(hasV(top[3])||hasV(top[4]))?'R '+esc(top[3]||0)+' / L '+esc(top[4]||0):esc(top[1])}</b>${lf.s.length>1?' × '+lf.s.length+' sets':''}`:''}</div>${tipHTML(e)}
@@ -1171,7 +1173,7 @@ function renderP(){
    Every exercise keeps the spine still while the arms and legs work. Nothing lifts from the floor
    with the back, nothing twists under load, nothing rounds the spine (no sit-ups or toe touches). */
 const TIERS=['Foundation','Stable','Build','Strong','Solid','Power','Athletic','Advanced','Peak','Elite'];
-const tierOf=n=>n<1?'Starter week':TIERS[Math.min(9,Math.floor((n-1)/10))];
+const tierOf=n=>n<1?'Recovery week':TIERS[Math.min(9,Math.floor((n-1)/10))];
 /* kinds: r reps, s seconds hold, w weighted reps (8, 10, 12, then go heavier), c carry seconds, i intervals */
 const MV={
  coreF:{u:1,v:[['Dead bugs','Dead bugs','r',6,10,'/ side'],['Dead bugs, arms and legs straighter','Dead bugs, arms and legs straighter','r',6,10,'/ side'],['Front plank from knees','Front plank from knees','s',20,40],['Front plank','Front plank','s',20,45],['Front plank with shoulder taps','Front plank with shoulder taps','r',6,12,'/ side'],['Plank with alternating leg lift','Stability ball plank','s',20,45],['Plank, feet on the step','Stir-the-pot on a stability ball, small circles','s',20,45],['Long-lever plank','Body saw on sliders, short range','s',20,45]]},
@@ -1222,7 +1224,7 @@ function planOf(ds,mm){
   if(t)DAYS[t].forEach(key=>{if(t=='C'&&key=='ropes'&&n>40)return;const x=dose(m,key,n);if(!x)return;const nm=pm.swap[x.n]||x.n;if(pm.hide.includes(nm)||pm.hide.includes(x.n))return;if(!a.some(e=>e.n==nm))a.push({id:d+'-'+key,n:nm,t:x.t,ps:x.ps,k:key})});
   (pm.add[d]||[]).forEach(e=>a.push(Object.assign({ps:parseInt(e.t)||3},e)));P[d]=a});
  return P}
-function dayTitle(dn,ds){const n=lvAt(ds);if(n<1)return dn=='Sun'?'Recovery':'Starter week: walk and stretch';const t=liftSched(n)[dn];return t?DTTL[t]:dn=='Sun'?'Recovery':dn=='Sat'?'Walk and Family Time':'Walk and Stretch'}
+function dayTitle(dn,ds){const n=lvAt(ds);if(n<1)return dn=='Sun'?'Recovery':'Recovery week: walk and stretch';const t=liftSched(n)[dn];return t?DTTL[t]:dn=='Sun'?'Recovery':dn=='Sat'?'Walk and Family Time':'Walk and Stretch'}
 
 /* ---------- scoring: every set counts, plus each walk and stretch ---------- */
 const setDone=s=>s&&(num(s[1])>0||num(s[3])>0||num(s[4])>0||!!s[2]);
@@ -1258,7 +1260,7 @@ let LVUI=0;
 function lvCardHTML(){
  const L=S.lv,t=today();
  if(cd<L.start){const left=Math.round((pd(L.start)-pd(cd))/864e5);
-  return`<div class="lvc starter"><div class=lvh><div><small>Starter week</small><h3>Walk and stretch</h3></div><div class=lvn><b>0</b><span>level</span></div></div>
+  return`<div class="lvc starter"><div class=lvh><div><small>Recovery week</small><h3>Walk and stretch</h3></div><div class=lvn><b>0</b><span>level</span></div></div>
   <div class=mut>Walk ${walkT(0)} minutes and stretch 15 minutes each day. Level 1 starts ${fd(L.start,{weekday:'long',month:'short',day:'numeric'})}${left>0?`, in ${left} day${left>1?'s':''}`:''}.</div>
   ${cd==t?`<div class=row style="margin-top:10px"><button class="x" id=lvnow>Start Level 1 today instead</button></div>`:''}</div>`}
  const e=lvEntry(cd),n=e.n,sc=lvScore(e,cd>t?t:cd),loc=locFor(cd),home=isHomeLoc(loc),cur=!e.to;
@@ -1288,7 +1290,8 @@ function lvTimeline(){
 /* ---------- Setup: level, swaps and removed exercises ---------- */
 function lvSetupHTML(){
  const L=S.lv,n=lvAt(today()),names=[...new Set(['home','gym'].flatMap(m=>Object.keys(MV).map(k=>dose(m,k,Math.max(1,n))).filter(Boolean).map(x=>x.n)))].sort();
- return`<div class=card><h3>Levels</h3><div class=mut>${n<1?`Starter week now. Level 1 starts ${fd(L.start)}.`:`You’re on Level ${n} (${tierOf(n)}). Highest reached: ${lvBest()}.`} Pass a level with 80% of its sets, walks and stretches, then choose to move up.</div>
+ return`<div class=card><h3>Levels</h3><div class=mut>${n<1?`Recovery week now. Level 1 starts ${fd(L.start)}.`:`You’re on Level ${n} (${tierOf(n)}). Highest reached: ${lvBest()}.`} Pass a level with 80% of its sets, walks and stretches, then choose to move up.</div>
+ ${!L.hist.some(h=>h.res)?`<div class=row style="margin-top:10px"><label>Level 1 starts <input type=date id=lvsd value="${L.start}"></label><button class="btn alt" id=lvsdb>Change start</button><span class=mut>Days before it are a recovery week of walking and stretching.</span></div>`:''}
  <div class=row style="margin-top:10px"><label>Set my level <input type=number inputmode=numeric id=lvsn min=1 max=100 value="${Math.max(1,n)}" style="width:76px"></label><button class="btn alt" id=lvset>Set level</button><span class=mut>For when your PT wants you higher or lower. Your history stays.</span></div>
  <h4 style="margin-top:14px">Swap an exercise</h4><div class=mut>Replace one exercise with another in every level, for example something your PT gave you.</div>
  <div class=row style="margin-top:8px"><select id=swa aria-label="Exercise to replace" style="flex:1;min-width:180px">${names.map(x=>`<option>${esc(x)}</option>`).join('')}</select><input type=text id=swb placeholder="Replace with" aria-label="Replacement exercise" style="flex:1;min-width:150px"><button class=btn id=swadd>Swap</button></div>
@@ -1625,7 +1628,7 @@ function repSpec(from){
  {const L=S.lv,n=lvAt(G.to),H2=L.hist.filter(h=>h.from<=G.to&&(h.to||G.to)>=G.from);
   if(n>0){const e=lvEntry(G.to),sc=lvScore(e,G.to);P(`Level ${n} (${tierOf(n)}), ${sc.pct}% so far${sc.stars?' '+starTxt(sc.stars).replace(/☆/g,''):''}. Highest level reached: ${lvBest()}.`);
    if(H2.length)Tb(['Level','Tier','Started','Finished','Score','Result'],H2.map(h=>[h.n,tierOf(h.n),fd(h.from),h.to?fd(h.to):'In progress',(h.to?h.score:lvScore(h,G.to).pct)+'%',h.res=='up'?'Passed, moved up':h.res=='repeat'?'Repeated':h.res=='down'?'Dropped back':h.res=='set'?'Level changed in Setup':'']))}
-  else P(`Starter week: walking and stretching. Level 1 starts ${fd(L.start)}.`)}
+  else P(`Recovery week: walking and stretching. Level 1 starts ${fd(L.start)}.`)}
  Pair({s:'Lifting volume per week (lb × reps)',o:{type:'bar',labels:W,series:[{name:'Volume',data:G.wk.map(k=>G.A[k].v),c:PC.a}]}},{s:'Walking and stretching (min per week)',o:{type:'bar',labels:W,series:[{name:'Walk',data:G.wk.map(k=>G.A[k].w),c:PC.a},{name:'Stretch',data:G.wk.map(k=>G.A[k].s),c:PC.b}]}});
  H3('Weekly summary');Tb(['Week of','Active days','Lifting days','Volume (lb)','Walk (min)','Stretch (min)'],G.wk.map(k=>[fd(k),G.A[k].days,G.A[k].l,Math.round(G.A[k].v).toLocaleString(),G.A[k].w,G.A[k].s]));
  const en=Object.keys(G.ex).sort();H3('Lift progress (top weight, lb)');
@@ -1829,7 +1832,7 @@ function pdfDay(doc,ds){
  let y=M;if(LOGO_PNG){const h=30;doc.addImage(LOGO_PNG.src,'PNG',M,y,h*LOGO_PNG.r,h)}else T(S.set.name+'’s Training Log',M,y+18,{b:1,sz:16});
  T('DAY SHEET',M+CW,y+9,{b:1,sz:8.5,al:'right',c:[90,90,90]});T(fd(ds,{weekday:'long',month:'long',day:'numeric',year:'numeric'}),M+CW,y+27,{b:1,sz:15,al:'right'});
  y+=38;doc.setDrawColor(20);doc.setLineWidth(1.2);doc.line(M,y,M+CW,y);y+=13;
- T((n?`Level ${n} (${tierOf(n)}): `:'Starter week: ')+title,M,y,{b:1,sz:10});T(`Walk goal ${walkT(n)} min   Stretch at least 15 min`,M+CW,y,{al:'right',sz:8.5,c:[70,70,70]});y+=15;
+ T((n?`Level ${n} (${tierOf(n)}): `:'Recovery week: ')+title,M,y,{b:1,sz:10});T(`Walk goal ${walkT(n)} min   Stretch at least 15 min`,M+CW,y,{al:'right',sz:8.5,c:[70,70,70]});y+=15;
  let x=M;T('Where:',x,y,{b:1});x+=34;S.locs.forEach(l=>{chk(x,y,l);x+=doc.getTextWidth(fix(l))+26});chk(x+6,y,'Sick today');x+=78;fld('Illness',x,y,M+CW-x-40);y+=12;
  /* morning */
  y=bar('Morning check-in',y);const c2=M+CW/2+8,cw=CW/2-8;
@@ -1848,7 +1851,7 @@ function pdfDay(doc,ds){
  /* workout */
  y=bar('Workout',y);
  const ex=(planOf(ds,'home')[dn]||[]),exg=(planOf(ds,'gym')[dn]||[]);
- if(!ex.length){T(n?'No lifts today. Your walk and stretching still count toward your level.':'Starter week: no lifts yet. Walk and stretch.',M,y,{sz:8.5,c:[70,70,70]});y+=10}
+ if(!ex.length){T(n?'No lifts today. Your walk and stretching still count toward your level.':'Recovery week: no lifts yet. Walk and stretch.',M,y,{sz:8.5,c:[70,70,70]});y+=10}
  else{const ns=Math.min(4,Math.max(...ex.map(e=>e.ps||3)));
   doc.autoTable({startY:y-4,margin:{left:M,right:M},tableWidth:CW,head:[['Exercise (home / gym)','Target',...Array.from({length:ns},(_,i)=>'Set '+(i+1))]],
    body:ex.map((e,i)=>{const g=exg.find(z=>z.id==e.id),nm=g&&g.n!=e.n?e.n+'\n'+g.n:e.n;return[nm,e.t||'',...Array.from({length:ns},(_,j)=>j<(e.ps||3)?(isSide(e)?'R ____  L ____':'____ lb × ____'):'')]}).map(r=>r.map(fix)),
@@ -2004,6 +2007,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(d.del){if(sure(t,'Tap again to remove from every level')){const n=planDay(cd),ad=S.pmod.add[n]||[];if(ad.some(x=>x.n==d.del))S.pmod.add[n]=ad.filter(x=>x.n!=d.del);else if(!S.pmod.hide.includes(d.del))S.pmod.hide.push(d.del);save();renderT()}return}
  if(d.lv){if(d.lv=='up'){const e=lvEntry(today());lvMove(e.n+1,'up')}else if(d.lv=='rep'){const e=lvEntry(today());lvMove(e.n,'repeat')}else if(d.lv=='down'){const e=lvEntry(today());lvMove(e.n-1,'down')}return}
  if(id=='lvnow'){if(sure(t,'Tap again to start Level 1 today')){S.lv.start=today();S.lv.hist=[{n:1,from:today()}];save();render()}return}
+ if(id=='lvsdb'){const v=$('#lvsd').value;if(v){S.lv.start=v;S.lv.hist=S.lv.hist.filter(h=>h.from>v);save();renderS();t.textContent='Changed'}return}
  if(id=='lvset'){const v=Math.max(1,Math.min(100,parseInt($('#lvsn').value)||1));if(sure(t,'Tap again to set Level '+v)){if(today()<S.lv.start)S.lv.start=today();lvMove(v,'set')}return}
  if(d.unhide!==undefined){S.pmod.hide.splice(+d.unhide,1);save();renderS();return}
  if(d.unswap){delete S.pmod.swap[d.unswap];save();renderS();return}
@@ -2145,7 +2149,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.29.1602',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.29.1605',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
