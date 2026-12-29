@@ -1216,8 +1216,8 @@ const isHomeLoc=loc=>{const t=(S.ltype||{})[loc];return t?t=='home':/home|house/
 function locFor(ds){const l=S.logs[ds]||{};if(l.loc)return l.loc;const k=Object.keys(S.logs).filter(x=>x<ds&&S.logs[x].loc).sort().pop();return k?S.logs[k].loc:(S.locs[0]||'Home')}
 function lvAt(ds){const L=S.lv;if(!L||ds<L.start)return 0;let n=1;for(const h of L.hist)if(h.from<=ds)n=h.n;return n}
 function lvEntry(ds){const L=S.lv;if(ds<L.start)return null;if(!L.hist.some(h=>h.from<=L.start))L.hist.unshift({n:1,from:L.start});let e=null;for(const h of L.hist)if(h.from<=ds)e=h;return e}
-function planOf(ds){
- const n=lvAt(ds),m=isHomeLoc(locFor(ds))?'home':'gym',sch=liftSched(n),P={},pm=S.pmod;
+function planOf(ds,mm){
+ const n=lvAt(ds),m=mm||(isHomeLoc(locFor(ds))?'home':'gym'),sch=liftSched(n),P={},pm=S.pmod;
  D.forEach(d=>{const t=sch[d];let a=[];
   if(t)DAYS[t].forEach(key=>{if(t=='C'&&key=='ropes'&&n>40)return;const x=dose(m,key,n);if(!x)return;const nm=pm.swap[x.n]||x.n;if(pm.hide.includes(nm)||pm.hide.includes(x.n))return;if(!a.some(e=>e.n==nm))a.push({id:d+'-'+key,n:nm,t:x.t,ps:x.ps,k:key})});
   (pm.add[d]||[]).forEach(e=>a.push(Object.assign({ps:parseInt(e.t)||3},e)));P[d]=a});
@@ -1575,6 +1575,7 @@ function renderR(){
  $('#app').innerHTML=`<div class=card><h3>Progress report</h3><div class=mut>Charts and tables of everything you logged, made as a PDF you can keep, send to your surgeon or PT, or print. To print, open the PDF and print it from there.</div>
  <div class=row style="margin-top:10px"><select id=rrg aria-label="Report range">${[[0,'All time'],[4,'Last 4 weeks'],[8,'Last 8 weeks'],[12,'Last 12 weeks'],[26,'Last 6 months'],[52,'Last year']].map(o=>`<option value=${o[0]} ${rrg==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select><button class=btn id=rpdf>Save PDF</button><button class="btn alt" id=ropen>Open PDF to print</button><button class=x id=rdl>Download as web page</button></div></div>
  <div class=card><h3>Paper week sheet</h3><div class=mut>A printable week of your plan with blank boxes. Fill it in with a pen, then enter it later using the date picker on Today.</div><div class=row style="margin-top:10px"><label>Week of <input type=date id=pw value="${pw}"></label><button class=btn id=spdf>Save PDF</button><button class="btn alt" id=sopen>Open PDF to print</button></div></div>
+ <div class=card><h3>Paper day sheets</h3><div class=mut>One full page per day with room for everything: check-in, blood pressure, heart rate, the day’s workout (home and gym versions), walk, stretching, tightness and notes. Print days ahead for when you’re off the grid, then enter them later using the date picker on Today.</div><div class=row style="margin-top:10px"><label>Starting <input type=date id=dsd value="${today()}"></label><label>Days <select id=dsn>${[1,2,3,4,5,6,7,10,14].map(v=>`<option>${v}</option>`).join('')}</select></label><button class=btn id=dpdf>Save PDF</button><button class="btn alt" id=dopen>Open PDF to print</button></div></div>
  ${isPC()||PREV?`<div class=row style="margin:16px 0 6px"><h2 style="font-size:1.3rem">Preview</h2>${isPC()?'':'<button class="x sp" id=prev>Hide preview</button>'}</div><div class="rp rpv">${repBody(from)}</div>`:`<button class="btn alt" id=prev style="width:100%;margin-top:6px">Preview the report</button><div class=mut style="text-align:center;margin-top:6px">The report is laid out for a printed page, so it’s easiest to read on a PC or once printed.</div>`}`}
 
 /* ---------- SETUP ---------- */
@@ -1801,9 +1802,10 @@ function specPDF(B){
     ys.push(yy)});
    y=Math.max(...ys)+8;doc.setPage(doc.getNumberOfPages())}
   else if(b.t=='table'){y=tbl(b,M,CW,y)+8}
+  else if(b.t=='day'){if(i>0)doc.addPage();pdfDay(doc,b.ds);y=BOT}
   else if(b.t=='notes'){need(22);doc.setFontSize(8);doc.setTextColor(90);doc.text('Notes',M,y+8);doc.setDrawColor(0);doc.setLineWidth(.5);doc.line(M+30,y+18,M+CW,y+18);y+=26}};
  B.forEach(drawB);B.forEach(b=>delete b.done);
- const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(130);doc.setDrawColor(215);doc.setLineWidth(.5);doc.line(M,PH-30,PW-M,PH-30);doc.text(fix(S.set.name+'’s Training Log'),M,PH-20);doc.text(`Page ${p} of ${n}`,PW-M,PH-20,{align:'right'})}
+ const n=doc.getNumberOfPages();if(!B.some(b=>b.t=='day'))for(let p=1;p<=n;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(130);doc.setDrawColor(215);doc.setLineWidth(.5);doc.line(M,PH-30,PW-M,PH-30);doc.text(fix(S.set.name+'’s Training Log'),M,PH-20);doc.text(`Page ${p} of ${n}`,PW-M,PH-20,{align:'right'})}
  return doc}
 function makePDF(spec,name,btn,open){const o=btn.textContent;
  try{const doc=specPDF(spec);
@@ -1811,6 +1813,63 @@ function makePDF(spec,name,btn,open){const o=btn.textContent;
   else doc.save(name);btn.textContent=open?'Opened':'Saved'}
  catch(e){console.error(e);btn.textContent='PDF failed'}
  setTimeout(()=>btn.textContent=o,2500)}
+
+/* ---------- day sheets: one printable page per day, to fill in by hand and enter later ---------- */
+function daySpec(from,n){const B=[];for(let i=0;i<n;i++)B.push({t:'day',ds:addD(from,i)});return B}
+function pdfDay(doc,ds){
+ const M=36,PW=doc.internal.pageSize.getWidth(),PH=doc.internal.pageSize.getHeight(),CW=PW-2*M;
+ const fix=s=>String(s??'').replace(/[^\x20-\x7E\n×–’—°·]/g,'').replace(/·/g,'-');
+ const T=(s,x,y,o)=>{o=o||{};doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.sz||8.5);doc.setTextColor(...(o.c||[20,20,20]));doc.text(fix(s),x,y,o.al?{align:o.al}:undefined)};
+ const box=(x,y,w,h)=>{doc.setDrawColor(120);doc.setLineWidth(.6);doc.rect(x,y,w,h)};
+ const chk=(x,y,s,sz)=>{box(x,y-6.5,7.5,7.5);T(s,x+11,y,{sz:sz||8})};
+ const fld=(lab,x,y,w,unit)=>{T(lab,x,y);const lw=doc.getTextWidth(fix(lab))+4;doc.setDrawColor(120);doc.setLineWidth(.6);doc.line(x+lw,y+1.5,x+lw+w,y+1.5);if(unit)T(unit,x+lw+w+3,y,{c:[90,90,90]});return x+lw+w+(unit?doc.getTextWidth(unit)+10:8)};
+ const bar=(s,y)=>{doc.setFillColor(45,45,45);doc.rect(M,y,CW,14,'F');T(s.toUpperCase(),M+6,y+10,{b:1,sz:8.5,c:[255,255,255]});return y+22};
+ const n=lvAt(ds),dn=planDay(ds),title=dayTitle(dn,ds);
+ /* header */
+ let y=M;if(LOGO_PNG){const h=30;doc.addImage(LOGO_PNG.src,'PNG',M,y,h*LOGO_PNG.r,h)}else T(S.set.name+'’s Training Log',M,y+18,{b:1,sz:16});
+ T('DAY SHEET',M+CW,y+9,{b:1,sz:8.5,al:'right',c:[90,90,90]});T(fd(ds,{weekday:'long',month:'long',day:'numeric',year:'numeric'}),M+CW,y+27,{b:1,sz:15,al:'right'});
+ y+=38;doc.setDrawColor(20);doc.setLineWidth(1.2);doc.line(M,y,M+CW,y);y+=13;
+ T((n?`Level ${n} (${tierOf(n)}): `:'Starter week: ')+title,M,y,{b:1,sz:10});T(`Walk goal ${walkT(n)} min   Stretch at least 15 min`,M+CW,y,{al:'right',sz:8.5,c:[70,70,70]});y+=15;
+ let x=M;T('Where:',x,y,{b:1});x+=34;S.locs.forEach(l=>{chk(x,y,l);x+=doc.getTextWidth(fix(l))+26});chk(x+6,y,'Sick today');x+=78;fld('Illness',x,y,M+CW-x-40);y+=12;
+ /* morning */
+ y=bar('Morning check-in',y);const c2=M+CW/2+8,cw=CW/2-8;
+ let yl=y;x=fld('Sleep',M,yl,34,'h');x=fld('Weight',x+6,yl,40,'lb');
+ yl+=16;T('Sleep quality:',M,yl);x=M+58;['Poor','Fair','OK','Good','Great'].forEach(q=>{chk(x,yl,q);x+=doc.getTextWidth(q)+19});
+ yl+=16;x=M;T('Mood:',x,yl);x+=28;[1,2,3,4,5].forEach(v=>{chk(x,yl,String(v));x+=22});T('1 awful, 5 great',x+2,yl,{sz:7,c:[110,110,110]});
+ yl+=15;T('Feeling (tick any):',M,yl,{sz:7.5,c:[70,70,70]});yl+=11;MTAGS.forEach((g,i)=>{chk(M+(i%4)*(cw/4),yl+Math.floor(i/4)*13,g,7.5)});yl+=Math.ceil(MTAGS.length/4)*13;
+ if(S.meds.length){yl+=3;T('Medicines and supplements:',M,yl,{sz:7.5,c:[70,70,70]});yl+=11;S.meds.forEach((m,i)=>{chk(M+(i%3)*(cw/3),yl+Math.floor(i/3)*13,m,7.5)});yl+=Math.ceil(S.meds.length/3)*13}
+ /* right column: BP and heart rate grids */
+ const grid=(x0,y0,w,head,rows,cols)=>{const rh=15,cw2=cols.map(f=>f*w);doc.setFillColor(238,238,238);doc.rect(x0,y0,w,rh,'F');let xx=x0;head.forEach((h,i)=>{T(h,xx+3,y0+10,{b:1,sz:7.2});xx+=cw2[i]});
+  for(let r=0;r<=rows;r++){doc.setDrawColor(160);doc.setLineWidth(.5);doc.line(x0,y0+rh+r*rh,x0+w,y0+rh+r*rh)}xx=x0;cw2.forEach(c=>{doc.line(xx,y0,xx,y0+rh*(rows+1));xx+=c});doc.line(x0+w,y0,x0+w,y0+rh*(rows+1));doc.line(x0,y0,x0+w,y0);return y0+rh*(rows+1)};
+ let yr=y-4;T('Blood pressure (Omron)',c2,yr+2,{b:1,sz:8});yr=grid(c2,yr+6,cw,['Time','Top / Bottom','Pulse','When'],3,[.17,.33,.17,.33]);
+ T('When: Morning, Midday, Evening, Before or After workout, Bedtime',c2,yr+9,{sz:6.5,c:[110,110,110]});yr+=16;
+ T('Heart rate',c2,yr+2,{b:1,sz:8});yr=grid(c2,yr+6,cw,['Time','bpm','When'],3,[.2,.2,.6]);yr+=13;x=fld('Daily high',c2,yr,34);fld('Daily low',x,yr,34);yr+=6;
+ y=Math.max(yl,yr)+8;
+ /* workout */
+ y=bar('Workout',y);
+ const ex=(planOf(ds,'home')[dn]||[]),exg=(planOf(ds,'gym')[dn]||[]);
+ if(!ex.length){T(n?'No lifts today. Your walk and stretching still count toward your level.':'Starter week: no lifts yet. Walk and stretch.',M,y,{sz:8.5,c:[70,70,70]});y+=10}
+ else{const ns=Math.min(4,Math.max(...ex.map(e=>e.ps||3)));
+  doc.autoTable({startY:y-4,margin:{left:M,right:M},tableWidth:CW,head:[['Exercise (home / gym)','Target',...Array.from({length:ns},(_,i)=>'Set '+(i+1))]],
+   body:ex.map((e,i)=>{const g=exg.find(z=>z.id==e.id),nm=g&&g.n!=e.n?e.n+'\n'+g.n:e.n;return[nm,e.t||'',...Array.from({length:ns},(_,j)=>j<(e.ps||3)?(isSide(e)?'R ____  L ____':'____ lb × ____'):'')]}).map(r=>r.map(fix)),
+   theme:'grid',styles:{fontSize:7.6,cellPadding:3,textColor:20,lineColor:170,lineWidth:.5,minCellHeight:20,valign:'middle'},headStyles:{fillColor:[238,238,238],textColor:20,fontStyle:'bold',minCellHeight:12},
+   columnStyles:{0:{cellWidth:150},1:{cellWidth:78}},didParseCell:d=>{if(d.section=='body'&&d.column.index>1){d.cell.styles.textColor=175;d.cell.styles.fontSize=6.8;d.cell.styles.halign='center'}if(d.section=='body'&&d.column.index==0&&String(d.cell.raw).includes('\n'))d.cell.styles.fontSize=7.2}});
+  y=doc.lastAutoTable.finalY+12}
+ x=chk(M,y,'Skipped');x=M+60;T('Why:',x,y,{sz:7.5,c:[70,70,70]});x+=22;SKIPR.forEach(r=>{chk(x,y,r,7.5);x+=doc.getTextWidth(r)+17});y+=13;
+ chk(M,y,'Shift the schedule');chk(M+110,y,'Just miss it');fld('Note',M+200,y,CW-232);y+=12;
+ /* walk and stretch + back and leg, side by side */
+ y=bar('Walk, stretch, back and leg',y);
+ let ya=y;x=fld('Walk',M,ya,34,'min');fld('Distance',x,ya,34,'mi');ya+=16;T('Stretch, 15 min each (write the time):',M,ya,{sz:7.5,c:[70,70,70]});ya+=12;
+ for(let i=0;i<6;i++){const xx=M+(i%3)*(cw/3),yy=ya+Math.floor(i/3)*16;box(xx,yy-7,7.5,7.5);doc.setDrawColor(150);doc.line(xx+11,yy+1.5,xx+cw/3-10,yy+1.5)}ya+=34;
+ x=fld('Steps',M,ya,48);x=fld('Move',x,ya,30,'cal');fld('Exercise',x,ya,26,'min');ya+=4;
+ let yb=y;T('Tightness:',c2,yb,{b:1});let xb=c2+58;for(let v=0;v<=10;v++){doc.setDrawColor(120);doc.circle(xb+v*19.5,yb-2.5,6.3);T(String(v),xb+v*19.5,yb,{sz:7,al:'center'})}yb+=17;
+ T('Numbness:',c2,yb,{b:1});chk(c2+50,yb,'None');chk(c2+92,yb,'Mild');chk(c2+130,yb,'Worse');yb+=15;
+ T('Where (tick T for tightness, N for numbness):',c2,yb,{sz:7.5,c:[70,70,70]});yb+=12;
+ const RG=[REG[0],null,...REG.slice(1)];RG.forEach((r,i)=>{if(!r)return;const[id,nm]=r,xx=c2+(i%2)*(cw/2),yy=yb+Math.floor(i/2)*13;box(xx,yy-6.5,7.5,7.5);T('T',xx+2,yy-0.5,{sz:5.5,c:[150,150,150]});box(xx+10,yy-6.5,7.5,7.5);T('N',xx+12,yy-0.5,{sz:5.5,c:[150,150,150]});T(nm,xx+22,yy,{sz:7.5})});yb+=Math.ceil(RG.length/2)*13;
+ y=Math.max(ya,yb)+6;
+ /* notes fill what is left */
+ y=bar('Notes',y);doc.setDrawColor(190);doc.setLineWidth(.5);for(let yy=y+6;yy<PH-M-14;yy+=17)doc.line(M,yy,M+CW,yy);
+ T(`Enter this later on Today: pick ${fd(ds,{month:'short',day:'numeric'})} with the date picker. Stop or change anything that causes increasing radiating pain, new tingling or worsening numbness.`,M,PH-M,{sz:6.8,c:[120,120,120]})}
 
 /* ---------- Apple Health, through an iPhone Shortcut ----------
    The Shortcut "Training Log Health" opens this page with #health=<text>, where the text is lines of key=value
@@ -1998,6 +2057,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(id=='allp'){ALLP=!ALLP;renderP();return}
  if(id=='prev'){PREV=!PREV;renderR();return}
  if(id=='rpdf'||id=='ropen'){makePDF(repSpec(rangeFrom(rrg)),`Training report ${today()}.pdf`,t,id=='ropen');return}
+ if(id=='dpdf'||id=='dopen'){const f=$('#dsd').value||today(),n=+$('#dsn').value||1;makePDF(daySpec(f,n),`Day sheets ${f}${n>1?' to '+addD(f,n-1):''}.pdf`,t,id=='dopen');return}
  if(id=='spdf'||id=='sopen'){makePDF(sheetSpec(),`Week sheet ${pw}.pdf`,t,id=='sopen');return}
  if(id=='rdl'){saveFile(`Training report ${today()}.html`,docHTML(S.set.name+'’s training report',repBody(rangeFrom(rrg))),t);return}
  
@@ -2085,7 +2145,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.23.1409',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2026.12.29.1602',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
