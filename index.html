@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,700;1,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,700;1,900&family=Orbitron:wght@500;700;900&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eceef1,#0b0c0d);--card:light-dark(#fff,#16181b);--ink:light-dark(#0d0f10,#f3f4f5);--mut:light-dark(#555c63,#9ba3aa);--bd:light-dark(#d6dade,#2c3035);--in:light-dark(#f1f3f5,#202328);--ac:#2f8cff;--acx:#fff;--ok:light-dark(#12804a,#38d27f);--red:#e5484d;--amb:light-dark(#a86400,#f5a524)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -85,10 +85,10 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 <div id="tm" hidden><button id="tmback" aria-label="Minimize timer" tabindex="-1"></button>
 <button id="tmpill" aria-label="Open timer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9v4.8l3 1.8M9.5 2.5h5M19 6l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b id="tmpd">1:30</b><i id="tmpp"></i></button>
 <div id="tmpanel" role="dialog" aria-label="Timer"><div class="tmh"><div class="tmtabs"><button data-tmm="rest">Rest</button><button data-tmm="sw">Stopwatch</button><button data-tmm="iv">Intervals</button></div><button id="tmmin" aria-label="Minimize timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-<button id="tmbig" aria-label="Show big display"><span id="tmph">Rest</span><b id="tmd">1:30</b><small id="tmsub"></small></button>
+<button id="tmbig" aria-label="Show big display"><svg class="tmring" viewBox="0 0 220 220" aria-hidden="true"><g class="tks"></g><circle class="trk" cx="110" cy="110" r="94"/><circle class="arc" cx="110" cy="110" r="94" transform="rotate(-90 110 110)"/></svg><span class="tmin"><span id="tmph">Rest</span><b id="tmd">1:30</b><small id="tmsub"></small></span></button>
 <div id="tmopts"></div>
 <div class="tmb"><button class="btn" id="tgo">Start</button><button class="btn alt" id="tlap" hidden>Lap</button><button class="btn alt" id="tskip" hidden>Skip</button><button class="btn alt" id="trs">Reset</button></div></div></div>
-<button id="tmfs" hidden aria-label="Close big display"><span id="tmfph"></span><b id="tmfd"></b><small id="tmfsub"></small><em>Tap to close</em></button><div class="tmc"><button class="chip" data-tm="30">30s</button><button class="chip" data-tm="60">60s</button><button class="chip" data-tm="90">90s</button><button class="chip" data-tm="120">2:00</button><button class="chip" data-tm="180">3:00</button><button class="chip" data-tm="sw">Stopwatch</button></div></div>
+<button id="tmfs" hidden aria-label="Close big display"><svg class="tmring" viewBox="0 0 220 220" aria-hidden="true"><g class="tks"></g><circle class="trk" cx="110" cy="110" r="94"/><circle class="arc" cx="110" cy="110" r="94" transform="rotate(-90 110 110)"/></svg><span class="tmin"><span id="tmfph"></span><b id="tmfd"></b><small id="tmfsub"></small></span><em>Tap to close</em></button><div class="tmc"><button class="chip" data-tm="30">30s</button><button class="chip" data-tm="60">60s</button><button class="chip" data-tm="90">90s</button><button class="chip" data-tm="120">2:00</button><button class="chip" data-tm="180">3:00</button><button class="chip" data-tm="sw">Stopwatch</button></div></div>
 <style>
 .day{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:stretch;margin-bottom:10px}
 .day .nb{border:1px solid var(--bd);background:var(--card);border-radius:10px;font-size:1.3rem;cursor:pointer}
@@ -244,47 +244,72 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .rp .rlogo+h1{font:700 13px Barlow,Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em;margin:4px 0 0;text-align:right}
 </style>
 <style>
-/* ---------- timer ---------- */
-#tm{--on:#e8441c;--off:#2f8cff}
-#tmback{position:fixed;inset:0;z-index:39;background:rgb(0 0 0 / .45);border:0;padding:0;display:none;cursor:default}
+/* ---------- timer: futuristic HUD ---------- */
+#tm,#tmfs{--on:#ff5a1f;--off:#22b8ff;--hud:#070b14;--hud2:#0f1726;--ph:var(--ac);--glow:color-mix(in srgb,var(--ph) 55%,transparent)}
+#tm.ph-on,#tmfs.ph-on{--ph:var(--on)}#tm.ph-off,#tmfs.ph-off{--ph:var(--off)}#tm.ph-end,#tmfs.ph-end{--ph:#35e08a}
+#tmback{position:fixed;inset:0;z-index:39;border:0;padding:0;display:none;cursor:default;background:radial-gradient(ellipse at 50% 100%,rgb(0 0 0 / .35),rgb(0 0 0 / .62));backdrop-filter:blur(2px)}
 #tm.open #tmback{display:block}
-#tmpill{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:7px;height:52px;padding:0 16px 0 13px;border-radius:26px;border:2px solid var(--ink);background:var(--card);color:var(--ink);box-shadow:0 6px 18px rgb(0 0 0 / .25);cursor:pointer}
-#tmpill svg{width:22px;height:22px}#tmpill b{font:700 1.45rem/1 Oswald,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}#tmpill i{font-style:normal;font-weight:700;font-size:.78rem;letter-spacing:.04em}
+/* docked button */
+#tmpill{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:8px;height:50px;padding:0 18px 0 14px;border:1px solid var(--glow);background:linear-gradient(160deg,var(--hud2),var(--hud));color:#e9f1ff;cursor:pointer;
+ clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .05),0 0 18px var(--glow)}
+#tmpill::before{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ph);box-shadow:0 0 10px var(--ph)}
+#tmpill svg{width:20px;height:20px;color:var(--ph);filter:drop-shadow(0 0 4px var(--ph))}
+#tmpill b{font:700 1.2rem/1 Orbitron,Oswald,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.04em;text-shadow:0 0 10px var(--glow)}
+#tmpill i{font:700 .68rem Orbitron,Oswald,sans-serif;letter-spacing:.16em;color:var(--ph);font-style:normal}
 #tm.open #tmpill{display:none}
-#tm.run #tmpill{border-color:transparent}
-#tm.ph-on #tmpill{background:var(--on);color:#fff}#tm.ph-off #tmpill{background:var(--off);color:#fff}
-#tm.run.ph-rest #tmpill,#tm.run.ph-sw #tmpill{background:var(--ink);color:var(--card)}
-#tmpanel{display:none;position:fixed;z-index:41;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(460px,calc(100vw - 20px));max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border-radius:18px;padding:12px 14px 14px;box-shadow:0 18px 50px rgb(0 0 0 / .45)}
-#tm.open #tmpanel{display:block;animation:tmup .18s ease-out}
-@keyframes tmup{from{transform:translate(-50%,24px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
-.tmh{display:flex;align-items:center;gap:8px}
-.tmtabs{display:flex;flex:1;background:var(--bd);border-radius:10px;padding:3px;gap:3px}.tmtabs button{flex:1;border:0;background:none;border-radius:8px;padding:8px 4px;font-weight:700;font-size:.9rem;color:var(--mut);cursor:pointer}.tmtabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .2)}
-#tmmin{width:44px;height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}#tmmin svg{width:24px;height:24px}
-#tmbig{display:block;width:100%;margin:12px 0 10px;border:0;border-radius:14px;padding:10px 8px 12px;background:var(--bd);color:var(--ink);text-align:center;cursor:pointer;transition:background .25s,filter .25s}
-#tmbig span{display:block;font:700 .95rem Oswald,"Arial Narrow",sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
-#tmbig b{display:block;font:700 5.2rem/1 Oswald,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;transition:transform .25s,text-shadow .25s}
-#tmbig small{display:block;font-size:.9rem;margin-top:4px;opacity:.9;min-height:1.1em}
-#tm.ph-on #tmbig{background:var(--on);color:#fff}#tm.ph-off #tmbig{background:var(--off);color:#fff}#tm.ph-end #tmbig{background:var(--ok);color:#fff}
-#tm.run.ph-rest #tmbig,#tm.run.ph-sw #tmbig{background:var(--ink);color:var(--card)}
-/* last 10 seconds: brighter and bigger; last 3: flash each second; a flash on every switch */
-#tm.w10 #tmbig{filter:brightness(1.18) saturate(1.2)}#tm.w10 #tmbig b{transform:scale(1.08);text-shadow:0 0 18px rgb(255 255 255 / .55)}
-#tm.w10 #tmpill{box-shadow:0 0 0 4px rgb(255 255 255 / .9),0 0 22px 6px var(--on)}#tm.w10.ph-off #tmpill{box-shadow:0 0 0 4px rgb(255 255 255 / .9),0 0 22px 6px var(--off)}
+#tm.run #tmpill{border-color:var(--ph);box-shadow:inset 0 0 14px color-mix(in srgb,var(--ph) 35%,transparent),0 0 22px var(--glow)}
+/* panel */
+#tmpanel{display:none;position:fixed;z-index:41;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(440px,calc(100vw - 20px));max-height:calc(100vh - 30px);overflow:auto;padding:14px 16px 16px;color:#e9f1ff;
+ background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--ph) 16%,var(--hud2)),var(--hud) 70%);border:1px solid color-mix(in srgb,var(--ph) 45%,transparent);
+ clip-path:polygon(20px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px),0 20px);box-shadow:0 0 40px var(--glow)}
+#tmpanel::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgb(255 255 255 / .025) 0 1px,transparent 1px 3px)}
+#tmpanel::after{content:"";position:absolute;left:20px;right:20px;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--ph),transparent);box-shadow:0 0 12px var(--ph)}
+#tm.open #tmpanel{display:block;animation:tmup .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes tmup{from{transform:translate(-50%,30px) scale(.96);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
+.tmh{position:relative;display:flex;align-items:center;gap:8px}
+.tmtabs{display:flex;flex:1;gap:4px}.tmtabs button{flex:1;border:1px solid rgb(255 255 255 / .12);background:rgb(255 255 255 / .03);padding:9px 4px;font:700 .66rem Orbitron,Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8ea0bd;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.tmtabs button.on{color:#fff;border-color:var(--ph);background:color-mix(in srgb,var(--ph) 22%,transparent);box-shadow:inset 0 -2px 0 var(--ph);text-shadow:0 0 8px var(--glow)}
+#tmmin{width:42px;height:38px;border:1px solid rgb(255 255 255 / .18);background:rgb(255 255 255 / .04);color:#cfe0ff;display:flex;align-items:center;justify-content:center;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}#tmmin svg{width:22px;height:22px}
+/* the dial */
+#tmbig{position:relative;display:grid;place-items:center;width:min(250px,70vw);aspect-ratio:1;margin:12px auto 8px;border:0;background:none;padding:0;color:#fff;cursor:pointer}
+.tmring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tmring .tks line{stroke:rgb(255 255 255 / .18);stroke-width:1.4}.tmring .tks line.mj{stroke:rgb(255 255 255 / .45);stroke-width:2}
+.tmring .trk{fill:none;stroke:rgb(255 255 255 / .07);stroke-width:8}
+.tmring .arc{fill:none;stroke:var(--ph);stroke-width:8;stroke-linecap:round;stroke-dasharray:590.6;stroke-dashoffset:0;filter:drop-shadow(0 0 6px var(--ph));transition:stroke-dashoffset .25s linear,stroke .3s}
+.tmin{position:relative;display:flex;flex-direction:column;align-items:center}
+#tmbig .tmin>span,#tmfs .tmin>span{text-transform:uppercase}#tmbig .tmin>span{font:700 .8rem Orbitron,Oswald,sans-serif;letter-spacing:.32em;color:var(--ph);text-shadow:0 0 10px var(--glow);margin-right:-.32em}
+#tmbig b{font:700 3.3rem/1.05 Orbitron,Oswald,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em;text-shadow:0 0 14px var(--glow),0 0 2px #fff;transition:transform .25s,text-shadow .25s}
+#tmbig small{font:500 .7rem Orbitron,Oswald,sans-serif;letter-spacing:.08em;color:#9fb2d0;margin-top:6px;min-height:1em;max-width:170px;text-align:center}
+/* last 10 seconds brighter, last 3 flash, flash on every switch */
+#tm.w10 #tmbig b{transform:scale(1.08);text-shadow:0 0 26px var(--ph),0 0 6px #fff}#tm.w10 .tmring .arc{stroke-width:10;filter:drop-shadow(0 0 12px var(--ph))}
+#tm.w10 #tmpill{box-shadow:0 0 0 2px var(--ph),0 0 28px 6px var(--ph)}
 #tm.bl #tmbig b,#tm.bl #tmpill b,#tmfs.bl b{animation:tmbl .9s ease-out}
-@keyframes tmbl{0%{opacity:.15}40%{opacity:1}100%{opacity:1}}
-#tm.sw-on #tmbig,#tm.sw-off #tmbig,#tm.fl #tmbig,#tm.fl #tmpill{animation:tmfl .6s ease-out 2}
-@keyframes tmfl{0%{filter:brightness(2)}100%{filter:brightness(1)}}
-.tmch{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.tmch .chip{min-height:40px}
-.tmiv{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;font-weight:700}.tmiv label{display:flex;align-items:center;gap:6px}
-.tmiv input[type=number]{width:54px;min-height:40px;text-align:center;font-size:1.05rem;padding:2px}.tmms{display:inline-flex;align-items:center;gap:2px}
+@keyframes tmbl{0%{opacity:.15;filter:brightness(2.4)}40%{opacity:1}100%{opacity:1}}
+#tm.sw-on #tmpanel,#tm.sw-off #tmpanel,#tm.fl #tmpanel,#tm.fl #tmpill{animation:tmfl .5s ease-out 2}
+@keyframes tmfl{0%{filter:brightness(1.9)}100%{filter:brightness(1)}}
+/* controls */
+.tmch{position:relative;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.tmch .chip,.tmb .btn{border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.tmch .chip{min-height:38px;background:rgb(255 255 255 / .05);border:1px solid rgb(255 255 255 / .16);color:#dce8ff;font:700 .72rem Orbitron,Oswald,sans-serif;letter-spacing:.06em}
+.tmch .chip.on{background:color-mix(in srgb,var(--ph) 28%,transparent);border-color:var(--ph);color:#fff;text-shadow:0 0 8px var(--glow)}
+.tmiv{position:relative;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px;font:700 .72rem Orbitron,Oswald,sans-serif;letter-spacing:.1em;color:#cfe0ff}.tmiv label{display:flex;align-items:center;gap:6px}
+.tmiv input[type=number]{width:52px;min-height:38px;text-align:center;font:700 1rem Orbitron,Oswald,sans-serif;padding:2px;background:rgb(0 0 0 / .35);color:#fff;border:1px solid rgb(255 255 255 / .2);border-radius:0}
+.tmiv input[type=number]:focus{outline:none;border-color:var(--ph);box-shadow:0 0 10px var(--glow)}
+.tmiv input[type=radio]{accent-color:var(--ph)}.tmms{display:inline-flex;align-items:center;gap:3px}
 .ivon{color:var(--on)}.ivoff{color:var(--off)}
-.tmhint{text-align:center;margin-top:8px}
-.tmlaps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tmlaps span{border:1px solid var(--bd);border-radius:8px;padding:4px 6px;font-size:.78rem;color:var(--mut);text-align:center}.tmlaps b{display:block;font:700 1.15rem Oswald,"Arial Narrow",sans-serif;color:var(--ink)}.tmlaps em{font-style:normal;font-size:.72rem}
-.tmb{display:flex;gap:8px;margin-top:12px}.tmb .btn{flex:1;min-height:50px;font-size:1.05rem}
-#tmfs{position:fixed;inset:0;z-index:60;border:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#111;color:#fff;cursor:pointer}
-#tmfs[hidden]{display:none}#tmfs span{font:700 clamp(1.4rem,5vw,3rem) Oswald,"Arial Narrow",sans-serif;letter-spacing:.2em}#tmfs b{font:700 min(38vw,52vh)/1 Oswald,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;transition:transform .25s}#tmfs small{font-size:clamp(1rem,3vw,1.6rem);opacity:.9}#tmfs em{position:absolute;bottom:18px;font-style:normal;opacity:.6;font-size:.9rem}
-#tmfs.ph-on{background:var(--on,#e8441c)}#tmfs.ph-off{background:#2f8cff}#tmfs.ph-end{background:#2e9d57}
-#tmfs.w10 b{transform:scale(1.06);text-shadow:0 0 30px rgb(255 255 255 / .6)}#tmfs.w3{animation:tmfs 1s ease-in-out infinite}@keyframes tmfs{50%{filter:brightness(1.35)}}
-.phone #tmbig b{font-size:4.4rem}.phone #tmpill{height:48px}.phone #tmpill b{font-size:1.3rem}
+.tmhint{position:relative;text-align:center;margin-top:8px;font:500 .68rem Orbitron,Oswald,sans-serif;letter-spacing:.1em;color:#8ea0bd!important}
+.tmlaps{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tmlaps span{border:1px solid rgb(255 255 255 / .14);padding:5px 6px;font:500 .62rem Orbitron,sans-serif;letter-spacing:.08em;color:#8ea0bd;text-align:center;background:rgb(255 255 255 / .03)}.tmlaps b{display:block;font:700 1rem Orbitron,Oswald,sans-serif;color:#fff;margin:2px 0}.tmlaps em{font-style:normal}
+.tmb{position:relative;display:flex;gap:8px;margin-top:14px}.tmb .btn{flex:1;min-height:48px;font:700 .8rem Orbitron,Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;background:rgb(255 255 255 / .05);color:#e9f1ff;border:1px solid rgb(255 255 255 / .2)}
+.tmb #tgo{background:var(--ph);border-color:var(--ph);color:#05080f;box-shadow:0 0 18px var(--glow)}
+/* big display */
+#tmfs{position:fixed;inset:0;z-index:60;border:0;width:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--ph) 30%,#070b14),#03050a 75%)}
+#tmfs[hidden]{display:none}#tmfs .tmring{position:absolute;width:min(92vw,86vh);height:min(92vw,86vh);inset:auto}
+#tmfs .tmin>span{font:700 clamp(1.2rem,4vw,2.6rem) Orbitron,Oswald,sans-serif;letter-spacing:.4em;color:var(--ph);text-shadow:0 0 20px var(--glow);margin-right:-.4em}
+#tmfs b{font:900 min(19vw,21vh)/1.05 Orbitron,Oswald,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 30px var(--ph),0 0 4px #fff;transition:transform .25s}
+#tmfs small{font:500 clamp(.8rem,2.4vw,1.3rem) Orbitron,Oswald,sans-serif;letter-spacing:.1em;color:#b9c8e0;margin-top:10px}
+#tmfs em{position:absolute;bottom:18px;font:500 .72rem Orbitron,sans-serif;letter-spacing:.2em;font-style:normal;opacity:.5;text-transform:uppercase}
+#tmfs.w10 b{transform:scale(1.06);text-shadow:0 0 50px var(--ph),0 0 6px #fff}#tmfs.w3{animation:tmfs 1s ease-in-out infinite}@keyframes tmfs{50%{filter:brightness(1.45)}}
+.phone #tmbig{width:min(230px,64vw)}.phone #tmbig b{font-size:3rem}
 @media (prefers-reduced-motion:reduce){#tm *,#tmfs{animation:none!important;transition:none!important}}
 </style>
 <script>/* jsPDF 2.5.1 (MIT) and jsPDF-AutoTable 3.8.2 (MIT) */
@@ -2175,11 +2200,11 @@ function ivPlan(){const v=IV(),c=v.on+v.off;let R=v.mode=='rounds'?Math.max(1,v.
 const tel=()=>T.acc+(T.run?(Date.now()-T.t0)/1000:0);
 /* what the timer shows right now */
 function tstate(){const e=tel();
- if(T.m=='sw')return{ph:'sw',big:Math.floor(e),lab:'Stopwatch',sub:T.laps.length?`Lap ${T.laps.length+1}: ${f2(Math.floor(e-(T.laps[T.laps.length-1]||0)))}`:'',left:null};
- if(T.m=='rest'){const l=Math.max(0,T.d-e);return{ph:'rest',big:Math.ceil(l),lab:'Rest',sub:`of ${f2(T.d)}`,left:l}}
- const P=ivPlan(),{v,c,R,dur}=P;if(e>=dur)return{ph:'end',big:0,lab:'Done',sub:`${R} rounds · ${f2(dur)}`,left:0,key:'end'};
+ if(T.m=='sw')return{fr:(e%60)/60,ph:'sw',big:Math.floor(e),lab:'Stopwatch',sub:T.laps.length?`Lap ${T.laps.length+1}: ${f2(Math.floor(e-(T.laps[T.laps.length-1]||0)))}`:'',left:null};
+ if(T.m=='rest'){const l=Math.max(0,T.d-e);return{fr:T.d?l/T.d:0,ph:'rest',big:Math.ceil(l),lab:'Rest',sub:`of ${f2(T.d)}`,left:l}}
+ const P=ivPlan(),{v,c,R,dur}=P;if(e>=dur)return{fr:0,ph:'end',big:0,lab:'Done',sub:`${R} rounds · ${f2(dur)}`,left:0,key:'end'};
  const k=Math.floor(e/c),p=e-k*c,on=p<v.on,l=on?v.on-p:c-p;
- return{ph:on?'on':'off',big:Math.ceil(l),lab:on?'ON':'OFF',sub:`Round ${k+1} of ${R} · ${f2(Math.ceil(dur-e))} left`,left:l,key:(on?'on':'off')+k}}
+ return{fr:l/(on?v.on:v.off||1),ph:on?'on':'off',big:Math.ceil(l),lab:on?'ON':'OFF',sub:`Round ${k+1} of ${R} · ${f2(Math.ceil(dur-e))} left`,left:l,key:(on?'on':'off')+k}}
 function beep(f,len,at){try{if(!AC||!S.set.sound)return;const s=AC.createOscillator(),g=AC.createGain();s.connect(g);g.connect(AC.destination);s.frequency.value=f;g.gain.value=.25;s.start(AC.currentTime+(at||0));s.stop(AC.currentTime+(at||0)+len)}catch(e){}}
 const buzz=p=>{try{S.set.vib&&navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function alarm(){buzz([300,120,300,120,300]);[0,.25,.5].forEach(o=>beep(880,.15,o));flashT('fl')}
@@ -2213,6 +2238,7 @@ function tshow(){const s=tstate(),txt=f2(s.big),cls=['ph-'+s.ph];
  set('#tmd',txt);set('#tmpd',txt);set('#tmfd',txt);set('#tmph',s.lab);set('#tmfph',s.lab);set('#tmsub',s.sub);set('#tmfsub',s.sub);
  set('#tmpp',T.run?(T.m=='iv'?s.lab:''):(T.acc>0&&s.left!==0?'Paused':''));$('#tm').classList.toggle('run',T.run);
  const g=$('#tgo');if(g)g.textContent=T.run?'Pause':(T.acc>0&&!(s.left===0)?'Resume':'Start');
+ $$('.tmring .arc').forEach(c=>c.style.strokeDashoffset=(590.6*(1-Math.max(0,Math.min(1,s.fr??0)))).toFixed(1));
  const p=$('#tmpill');if(p)p.setAttribute('aria-label',`Timer ${s.lab} ${txt}. Open timer`);tvis()}
 /* one tick drives the cues: 3-2-1 beeps and flashes, phase switches, the finish */
 function ttick(){if(!T.run){tshow();return}const s=tstate();
@@ -2221,6 +2247,7 @@ function ttick(){if(!T.run){tshow();return}const s=tstate();
  if(T.m=='rest'&&s.left<=0){T.run=false;T.acc=T.d;wake(false);alarm()}
  tshow()}
 setInterval(ttick,200);
+$$('.tmring .tks').forEach(g=>{let h='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,r1=i%5?103:100,r2=108;h+=`<line x1="${(110+r1*Math.sin(a)).toFixed(1)}" y1="${(110-r1*Math.cos(a)).toFixed(1)}" x2="${(110+r2*Math.sin(a)).toFixed(1)}" y2="${(110-r2*Math.cos(a)).toFixed(1)}"${i%5?'':' class="mj"'}/>`}g.innerHTML=h});
 
 /* ---------- settings ---------- */
 function lum(h){const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]}
@@ -2232,7 +2259,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2027.01.01.1322',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2027.01.01.1326',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
