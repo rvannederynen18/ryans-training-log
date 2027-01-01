@@ -81,16 +81,14 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 </style>
 <main id="app"></main>
 <style>
-#tm{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:2px solid var(--ac);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgb(0 0 0 / .12)}
-.tmt{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
-#tmd{font:700 2.6rem/1 Oswald,"Arial Narrow",sans-serif;min-width:110px;font-variant-numeric:tabular-nums}
-.tml{font-size:.78rem;color:var(--mut);display:block}
-.tmb{margin-left:auto;display:flex;gap:8px}
-.tmc{display:flex;gap:6px;margin:6px auto 0;max-width:760px;overflow-x:auto}.tmc .chip{flex:none;min-height:38px;padding:4px 12px}
-.tmx{background:none;border:0;padding:0;text-align:left;cursor:pointer}
-#tm.fl{background:var(--ac)}#tm.fl #tmd,#tm.fl .tml{color:var(--acx)}
 </style>
-<div id="tm" hidden><div class="tmt"><button id="tmx" class="tmx" aria-label="Show timer presets"><span class="tml">Rest timer</span><b id="tmd">1:30</b></button><div class="tmb"><button class="btn" id="tgo">Start</button><button class="btn alt" id="trs">Reset</button></div></div><div class="tmc"><button class="chip" data-tm="30">30s</button><button class="chip" data-tm="60">60s</button><button class="chip" data-tm="90">90s</button><button class="chip" data-tm="120">2:00</button><button class="chip" data-tm="180">3:00</button><button class="chip" data-tm="sw">Stopwatch</button></div></div>
+<div id="tm" hidden><button id="tmback" aria-label="Minimize timer" tabindex="-1"></button>
+<button id="tmpill" aria-label="Open timer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9v4.8l3 1.8M9.5 2.5h5M19 6l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b id="tmpd">1:30</b><i id="tmpp"></i></button>
+<div id="tmpanel" role="dialog" aria-label="Timer"><div class="tmh"><div class="tmtabs"><button data-tmm="rest">Rest</button><button data-tmm="sw">Stopwatch</button><button data-tmm="iv">Intervals</button></div><button id="tmmin" aria-label="Minimize timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<button id="tmbig" aria-label="Show big display"><span id="tmph">Rest</span><b id="tmd">1:30</b><small id="tmsub"></small></button>
+<div id="tmopts"></div>
+<div class="tmb"><button class="btn" id="tgo">Start</button><button class="btn alt" id="tlap" hidden>Lap</button><button class="btn alt" id="tskip" hidden>Skip</button><button class="btn alt" id="trs">Reset</button></div></div></div>
+<button id="tmfs" hidden aria-label="Close big display"><span id="tmfph"></span><b id="tmfd"></b><small id="tmfsub"></small><em>Tap to close</em></button><div class="tmc"><button class="chip" data-tm="30">30s</button><button class="chip" data-tm="60">60s</button><button class="chip" data-tm="90">90s</button><button class="chip" data-tm="120">2:00</button><button class="chip" data-tm="180">3:00</button><button class="chip" data-tm="sw">Stopwatch</button></div></div>
 <style>
 .day{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:stretch;margin-bottom:10px}
 .day .nb{border:1px solid var(--bd);background:var(--card);border-radius:10px;font-size:1.3rem;cursor:pointer}
@@ -145,7 +143,7 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 <style>
 /* PC: use the full screen */
 .pc .top,.pc nav,.pc #fsn{max-width:1320px}
-.pc main{max-width:1320px;padding:18px 24px 170px}
+.pc main{max-width:1320px;padding:18px 24px 100px}
 .pc .tmt,.pc .tmc{max-width:1320px}
 .pc .tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:start}
 .pc .tcols .sec:first-child{margin-top:0}
@@ -166,15 +164,12 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 /* Phone: tighter and easier to thumb */
 .phone .top{padding:8px 12px 2px}.phone .ib{width:38px;height:36px}
 .phone nav button{padding:0 8px;font-size:.95rem}
-.phone main{padding:10px 10px 175px}
+.phone main{padding:10px 10px 96px}
 .phone .card{padding:12px}
 .phone .sh{padding:10px 12px}.phone .sb{padding:0 12px 12px}
 .phone .ex{padding:8px}
 .phone .stat b{font-size:1.45rem}
 .phone .stat em{font-size:.72rem}
-.phone #tmd{font-size:2.1rem;min-width:86px}
-.phone #tm .btn{min-height:42px;padding:6px 12px}
-.phone .tmc .chip{min-height:34px;padding:2px 10px;font-size:.88rem}
 .phone .rpv{padding:10px;font-size:11px}
 .phone .rpv table{font-size:10.5px}
 </style>
@@ -184,11 +179,6 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .phone .day{grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
 .phone .dh{padding:6px 8px}.phone .dh h2{font-size:1.45rem}.phone .dh input[type=date]{min-height:34px;padding:2px 8px}
 .phone .tile{min-height:52px;padding:6px 4px}.phone .tile b{font-size:1.08rem;white-space:nowrap}
-.phone .tmc{display:none}.phone #tm.open .tmc{display:flex}
-.phone #tm{padding-top:6px}
-.phone #tmd{font-size:1.9rem}
-.phone .tml::after{content:" · tap for presets"}
-.phone #tm.open .tml::after{content:" · tap to hide"}
 </style>
 <style>.phone .stats{gap:6px}.phone .stat{padding:8px 4px}</style>
 <style>
@@ -252,6 +242,50 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 .phone .lgmark{width:32px;height:27px}.phone .lgw span{font-size:1.22rem}.phone .lgw small{font-size:.56rem;letter-spacing:.18em}.phone #brand{gap:6px}
 .rlogo{display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:2px solid #111;margin-bottom:6px}.rlogo .lgw small{color:#555}.rlogo .lgw span{color:#111}
 .rp .rlogo+h1{font:700 13px Barlow,Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em;margin:4px 0 0;text-align:right}
+</style>
+<style>
+/* ---------- timer ---------- */
+#tm{--on:#e8441c;--off:#2f8cff}
+#tmback{position:fixed;inset:0;z-index:39;background:rgb(0 0 0 / .45);border:0;padding:0;display:none;cursor:default}
+#tm.open #tmback{display:block}
+#tmpill{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:7px;height:52px;padding:0 16px 0 13px;border-radius:26px;border:2px solid var(--ink);background:var(--card);color:var(--ink);box-shadow:0 6px 18px rgb(0 0 0 / .25);cursor:pointer}
+#tmpill svg{width:22px;height:22px}#tmpill b{font:700 1.45rem/1 Oswald,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}#tmpill i{font-style:normal;font-weight:700;font-size:.78rem;letter-spacing:.04em}
+#tm.open #tmpill{display:none}
+#tm.run #tmpill{border-color:transparent}
+#tm.ph-on #tmpill{background:var(--on);color:#fff}#tm.ph-off #tmpill{background:var(--off);color:#fff}
+#tm.run.ph-rest #tmpill,#tm.run.ph-sw #tmpill{background:var(--ink);color:var(--card)}
+#tmpanel{display:none;position:fixed;z-index:41;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(460px,calc(100vw - 20px));max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border-radius:18px;padding:12px 14px 14px;box-shadow:0 18px 50px rgb(0 0 0 / .45)}
+#tm.open #tmpanel{display:block;animation:tmup .18s ease-out}
+@keyframes tmup{from{transform:translate(-50%,24px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.tmh{display:flex;align-items:center;gap:8px}
+.tmtabs{display:flex;flex:1;background:var(--bd);border-radius:10px;padding:3px;gap:3px}.tmtabs button{flex:1;border:0;background:none;border-radius:8px;padding:8px 4px;font-weight:700;font-size:.9rem;color:var(--mut);cursor:pointer}.tmtabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .2)}
+#tmmin{width:44px;height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer}#tmmin svg{width:24px;height:24px}
+#tmbig{display:block;width:100%;margin:12px 0 10px;border:0;border-radius:14px;padding:10px 8px 12px;background:var(--bd);color:var(--ink);text-align:center;cursor:pointer;transition:background .25s,filter .25s}
+#tmbig span{display:block;font:700 .95rem Oswald,"Arial Narrow",sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+#tmbig b{display:block;font:700 5.2rem/1 Oswald,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;transition:transform .25s,text-shadow .25s}
+#tmbig small{display:block;font-size:.9rem;margin-top:4px;opacity:.9;min-height:1.1em}
+#tm.ph-on #tmbig{background:var(--on);color:#fff}#tm.ph-off #tmbig{background:var(--off);color:#fff}#tm.ph-end #tmbig{background:var(--ok);color:#fff}
+#tm.run.ph-rest #tmbig,#tm.run.ph-sw #tmbig{background:var(--ink);color:var(--card)}
+/* last 10 seconds: brighter and bigger; last 3: flash each second; a flash on every switch */
+#tm.w10 #tmbig{filter:brightness(1.18) saturate(1.2)}#tm.w10 #tmbig b{transform:scale(1.08);text-shadow:0 0 18px rgb(255 255 255 / .55)}
+#tm.w10 #tmpill{box-shadow:0 0 0 4px rgb(255 255 255 / .9),0 0 22px 6px var(--on)}#tm.w10.ph-off #tmpill{box-shadow:0 0 0 4px rgb(255 255 255 / .9),0 0 22px 6px var(--off)}
+#tm.bl #tmbig b,#tm.bl #tmpill b,#tmfs.bl b{animation:tmbl .9s ease-out}
+@keyframes tmbl{0%{opacity:.15}40%{opacity:1}100%{opacity:1}}
+#tm.sw-on #tmbig,#tm.sw-off #tmbig,#tm.fl #tmbig,#tm.fl #tmpill{animation:tmfl .6s ease-out 2}
+@keyframes tmfl{0%{filter:brightness(2)}100%{filter:brightness(1)}}
+.tmch{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.tmch .chip{min-height:40px}
+.tmiv{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;font-weight:700}.tmiv label{display:flex;align-items:center;gap:6px}
+.tmiv input[type=number]{width:54px;min-height:40px;text-align:center;font-size:1.05rem;padding:2px}.tmms{display:inline-flex;align-items:center;gap:2px}
+.ivon{color:var(--on)}.ivoff{color:var(--off)}
+.tmhint{text-align:center;margin-top:8px}
+.tmlaps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tmlaps span{border:1px solid var(--bd);border-radius:8px;padding:4px 6px;font-size:.78rem;color:var(--mut);text-align:center}.tmlaps b{display:block;font:700 1.15rem Oswald,"Arial Narrow",sans-serif;color:var(--ink)}.tmlaps em{font-style:normal;font-size:.72rem}
+.tmb{display:flex;gap:8px;margin-top:12px}.tmb .btn{flex:1;min-height:50px;font-size:1.05rem}
+#tmfs{position:fixed;inset:0;z-index:60;border:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#111;color:#fff;cursor:pointer}
+#tmfs[hidden]{display:none}#tmfs span{font:700 clamp(1.4rem,5vw,3rem) Oswald,"Arial Narrow",sans-serif;letter-spacing:.2em}#tmfs b{font:700 min(38vw,52vh)/1 Oswald,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;transition:transform .25s}#tmfs small{font-size:clamp(1rem,3vw,1.6rem);opacity:.9}#tmfs em{position:absolute;bottom:18px;font-style:normal;opacity:.6;font-size:.9rem}
+#tmfs.ph-on{background:var(--on,#e8441c)}#tmfs.ph-off{background:#2f8cff}#tmfs.ph-end{background:#2e9d57}
+#tmfs.w10 b{transform:scale(1.06);text-shadow:0 0 30px rgb(255 255 255 / .6)}#tmfs.w3{animation:tmfs 1s ease-in-out infinite}@keyframes tmfs{50%{filter:brightness(1.35)}}
+.phone #tmbig b{font-size:4.4rem}.phone #tmpill{height:48px}.phone #tmpill b{font-size:1.3rem}
+@media (prefers-reduced-motion:reduce){#tm *,#tmfs{animation:none!important;transition:none!important}}
 </style>
 <script>/* jsPDF 2.5.1 (MIT) and jsPDF-AutoTable 3.8.2 (MIT) */
 /** @license
@@ -1986,7 +2020,7 @@ async function makeLogoPNG(){
 
 /* ---------- render ---------- */
 function render(){({t:renderT,p:renderP,n:renderN,r:renderR,s:renderS})[tab]();
- $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==tab));$('#tm').hidden=tab!='t'}
+ $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab==tab));tvis()}
 let RW=0,LM=null;new ResizeObserver(()=>{if(matchMedia('print').matches)return;const w=$('#app').clientWidth,m=isPC();if(m!==LM){LM=m;applyView();softRender()}else if(Math.abs(w-RW)>40&&tab=='p')softRender();RW=w}).observe(document.body);
 function applyView(){const r=document.documentElement;r.classList.toggle('pc',isPC());r.classList.toggle('phone',!isPC());if(typeof vlabel=='function')vlabel();if(typeof syncUI=='function')syncUI()}
 
@@ -2021,7 +2055,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   const v=Math.max(0,Math.round((num(b)+ +p[3])*10)/10);inp.value=v;setVal(a,j,f,String(v));return}
  if(d.dn){const p=d.dn.split('|'),on=!t.classList.contains('on');
   if(on){const row=t.parentNode,ins=row.querySelectorAll('input');ins.forEach(x=>{if(x.value===''&&x.placeholder&&!isNaN(parseFloat(x.placeholder))){x.value=x.placeholder;setVal(p[0],+p[1],+x.dataset.f,x.value)}})}
-  setVal(p[0],+p[1],2,on);t.classList.toggle('on',on);if(on)tcd(S.rest||90);return}
+  setVal(p[0],+p[1],2,on);t.classList.toggle('on',on);return}
  if(d.loc!==undefined){const l=dl();l.loc=l.loc==d.loc?'':d.loc;save();renderT();return}
  if(d.w){const l=dl();l.walk=l.walk==d.w?0:+d.w;save();renderT();return}
  if(id=='stadd'){const l=dl();l.st=(l.st||0)+1;l.stt=(l.stt||[]).slice(0,l.st-1);while(l.stt.length<l.st-1)l.stt.push('');l.stt.push(nowT());save();renderT();return}
@@ -2079,9 +2113,16 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(id=='wipeno'){WIPE=0;renderS();return}
  if(id=='wipebk'){saveFile(`Training log backup ${today()}.json`,JSON.stringify(S),t);return}
  if(id=='wipego'){if($('#wipetxt').value.trim().toUpperCase()!='ERASE')return;S=blank();norm();save();applySet();WIPE=0;renderS();const c=$('#wipecard');c.insertAdjacentHTML('beforeend','<div style="margin-top:8px;font-weight:600">Everything was erased.</div>');return}
- if(d.tm){if(d.tm=='sw'){T.run=false;T.m='sw';T.r=0;tstart()}else{const v=+d.tm;S.rest=v;save();tcd(v)}return}
- if(id=='tmx'){if(!isPC())$('#tm').classList.toggle('open');return}
+ if(d.tmp){T.d=+d.tmp;S.rest=T.d;save();T.run=false;T.acc=0;tpanel();tstart();return}
+ if(d.tmm){tmode(d.tmm);return}
+ if(d.ivp){const[a,b]=d.ivp.split(',').map(Number),v=IV();v.on=a;v.off=b;S.set.tiv=v;save();tpanel();return}
+ if(id=='tmpill'){topen(true);return}
+ if(id=='tmmin'||id=='tmback'){topen(false);return}
+ if(id=='tmbig'){$('#tmfs').hidden=false;tshow();return}
+ if(id=='tmfs'){$('#tmfs').hidden=true;return}
  if(id=='tgo'){T.run?tpause():tstart();return}
+ if(id=='tlap'){if(T.run){T.laps.push(tel());tpanel()}return}
+ if(id=='tskip'){tskip();return}
  if(id=='trs'){treset();return}
  if(id=='fs'){const de=document.documentElement,note=()=>{$('#fsn').hidden=false};try{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const r=de.requestFullscreen||de.webkitRequestFullscreen;if(r){const q=r.call(de);q&&q.catch&&q.catch(note)}else note()}}catch(er){note()}return}
 });
@@ -2123,21 +2164,63 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,id=t.id;
  if(d.sk!==undefined){if(l.sick){l.sick.n=t.value;save()}return}
  if(d.e){setVal(d.e,+d.j,+d.f,t.value);return}
  if(d.k){l[d.k]=(d.k=='walk'||d.k=='walkmi')?num(t.value):t.value;if((d.k=='hrh'||d.k=='hrl')&&t.value==='')delete l[d.k];save();updStat()}});
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.lt){S.ltype[e.target.dataset.lt]=e.target.value;save();renderS();return}if(e.target.id=='rf'){const f=e.target.files[0];if(!f)return;f.text().then(x=>{$('#rsm').textContent=restore(x)?'Restored':'That file isn’t a backup'})}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.iv){const v=parseInt(t.value);if(!isNaN(v))ivSet(t.dataset.iv,v)}});
+document.addEventListener('change',e=>{if(e.target.name=='ivm'){ivSet('mode',e.target.value);tpanel();return}if(e.target.dataset&&e.target.dataset.lt){S.ltype[e.target.dataset.lt]=e.target.value;save();renderS();return}if(e.target.id=='rf'){const f=e.target.files[0];if(!f)return;f.text().then(x=>{$('#rsm').textContent=restore(x)?'Restored':'That file isn’t a backup'})}});
 
-/* ---------- rest timer ---------- */
-let AC=null,WL=null;const T={m:'cd',d:S.rest||90,r:S.rest||90,run:false,end:0,t0:0};
-const tcur=()=>T.run?(T.m=='sw'?(Date.now()-T.t0)/1000:(T.end-Date.now())/1000):T.r;
-function tshow(){const x=tcur();$('#tmd').textContent=f2(T.m=='sw'?Math.floor(x):Math.max(0,Math.ceil(x)));$('#tgo').textContent=T.run?'Pause':'Start';$$('[data-tm]').forEach(c=>c.classList.toggle('on',T.m=='sw'?c.dataset.tm=='sw':c.dataset.tm==T.d))}
+/* ---------- timer: docked button, centered panel, rest / stopwatch / intervals ---------- */
+let AC=null,WL=null;
+const T={m:S.set.tmode||'rest',run:false,acc:0,t0:0,d:S.rest||90,laps:[],last:'',lastS:-1,done:false,open:false};
+const IV=()=>Object.assign({on:60,off:180,mode:'total',n:10,tot:2700},S.set.tiv||{});
+function ivPlan(){const v=IV(),c=v.on+v.off;let R=v.mode=='rounds'?Math.max(1,v.n|0):Math.floor(v.tot/c)+(v.tot%c>=v.on?1:0);R=Math.max(1,R);return{v,c,R,dur:R*c-v.off}}
+const tel=()=>T.acc+(T.run?(Date.now()-T.t0)/1000:0);
+/* what the timer shows right now */
+function tstate(){const e=tel();
+ if(T.m=='sw')return{ph:'sw',big:Math.floor(e),lab:'Stopwatch',sub:T.laps.length?`Lap ${T.laps.length+1}: ${f2(Math.floor(e-(T.laps[T.laps.length-1]||0)))}`:'',left:null};
+ if(T.m=='rest'){const l=Math.max(0,T.d-e);return{ph:'rest',big:Math.ceil(l),lab:'Rest',sub:`of ${f2(T.d)}`,left:l}}
+ const P=ivPlan(),{v,c,R,dur}=P;if(e>=dur)return{ph:'end',big:0,lab:'Done',sub:`${R} rounds · ${f2(dur)}`,left:0,key:'end'};
+ const k=Math.floor(e/c),p=e-k*c,on=p<v.on,l=on?v.on-p:c-p;
+ return{ph:on?'on':'off',big:Math.ceil(l),lab:on?'ON':'OFF',sub:`Round ${k+1} of ${R} · ${f2(Math.ceil(dur-e))} left`,left:l,key:(on?'on':'off')+k}}
+function beep(f,len,at){try{if(!AC||!S.set.sound)return;const s=AC.createOscillator(),g=AC.createGain();s.connect(g);g.connect(AC.destination);s.frequency.value=f;g.gain.value=.25;s.start(AC.currentTime+(at||0));s.stop(AC.currentTime+(at||0)+len)}catch(e){}}
+const buzz=p=>{try{S.set.vib&&navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+function alarm(){buzz([300,120,300,120,300]);[0,.25,.5].forEach(o=>beep(880,.15,o));flashT('fl')}
+function flashT(c){[$('#tm'),$('#tmfs')].forEach(el=>{if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),1200)})}
 async function wake(on){try{if(!on&&S.set.awake)return;if(on&&navigator.wakeLock&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}if(!on&&WL){await WL.release();WL=null}}catch(e){}}
-function alarm(){try{S.set.vib&&navigator.vibrate&&navigator.vibrate([300,120,300,120,300])}catch(e){}
- try{if(AC&&S.set.sound)[0,.25,.5].forEach(o=>{const s=AC.createOscillator(),g=AC.createGain();s.connect(g);g.connect(AC.destination);s.frequency.value=880;g.gain.value=.25;s.start(AC.currentTime+o);s.stop(AC.currentTime+o+.15)})}catch(e){}
- $('#tm').classList.add('fl');setTimeout(()=>$('#tm').classList.remove('fl'),1500)}
-function tstart(){if(T.run)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}if(T.m=='cd'&&T.r<=0)T.r=T.d;T.run=true;if(T.m=='sw')T.t0=Date.now()-T.r*1000;else T.end=Date.now()+T.r*1000;wake(true);tshow()}
-function tpause(){T.r=Math.max(0,tcur());T.run=false;wake(false);tshow()}
-function treset(){T.run=false;T.r=T.m=='sw'?0:T.d;wake(false);tshow()}
-function tcd(v){T.run=false;T.m='cd';T.d=v;T.r=v;tstart()}
-setInterval(()=>{if(T.run&&T.m=='cd'&&tcur()<=0){T.run=false;T.r=0;wake(false);alarm()}if(!$('#tm').hidden)tshow()},250);
+function tstart(){if(T.run)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}
+ const s=tstate();if(T.m!='sw'&&(s.left<=0))T.acc=0;T.done=false;T.run=true;T.t0=Date.now();T.last=tstate().key||'';T.lastS=-1;wake(true);topen(true);tshow()}
+function tpause(){T.acc=tel();T.run=false;wake(false);tshow()}
+function treset(){T.run=false;T.acc=0;T.laps=[];T.done=false;T.last='';wake(false);tshow();tpanel()}
+function tmode(m){if(T.run&&!confirm('Stop the running timer and switch?'))return;T.m=m;S.set.tmode=m;save();treset()}
+function tskip(){const s=tstate();if(T.m=='iv'&&s.left>0){T.acc=tel()+s.left+.01;if(T.run)T.t0=Date.now(),T.acc=T.acc;tshow()}}
+function topen(o){T.open=o;const el=$('#tm');el.classList.toggle('open',o);if(o)tpanel();tvis()}
+function tvis(){const el=$('#tm');if(el)el.hidden=!(tab=='t'||T.run||T.open)}
+/* mode-specific controls under the display */
+function tpanel(){const o=$('#tmopts');if(!o)return;$$('[data-tmm]').forEach(b=>b.classList.toggle('on',b.dataset.tmm==T.m));
+ $('#tlap').hidden=T.m!='sw';$('#tskip').hidden=T.m!='iv';
+ if(T.m=='rest')o.innerHTML=`<div class=tmch>${[30,60,90,120,180].map(v=>`<button class="chip${T.d==v?' on':''}" data-tmp=${v}>${v<120?v+'s':f2(v)}</button>`).join('')}</div>`;
+ else if(T.m=='sw')o.innerHTML=T.laps.length?`<div class=tmlaps>${T.laps.map((x,i)=>({i,x,s:x-(T.laps[i-1]||0)})).slice(-6).reverse().map(r=>`<span>Lap ${r.i+1}<b>${f2(Math.floor(r.s))}</b><em>${f2(Math.floor(r.x))}</em></span>`).join('')}</div>`:'<div class="mut tmhint">Tap Lap after each set to see how long it took.</div>';
+ else{const P=ivPlan(),v=P.v,ms=(k,val)=>`<span class=tmms><input type=number inputmode=numeric min=0 max=59 data-iv=${k}m value="${Math.floor(val/60)}" aria-label="${k=='on'?'ON':'OFF'} minutes">:<input type=number inputmode=numeric min=0 max=59 data-iv=${k}s value="${String(val%60).padStart(2,'0')}" aria-label="${k=='on'?'ON':'OFF'} seconds"></span>`;
+  o.innerHTML=`<div class=tmch>${[['Easy 1:3',60,180],['Steady 1:1',60,60],['Hard 2:1',120,60]].map(([n,a,b])=>`<button class="chip${v.on==a&&v.off==b?' on':''}" data-ivp="${a},${b}">${n}</button>`).join('')}</div>
+  <div class=tmiv><label class=ivon>ON ${ms('on',v.on)}</label><label class=ivoff>OFF ${ms('off',v.off)}</label></div>
+  <div class=tmiv><label><input type=radio name=ivm value=total ${v.mode=='total'?'checked':''}> Total <input type=number inputmode=numeric min=1 max=240 data-iv=tot value="${Math.round(v.tot/60)}" aria-label="Total minutes"> min</label><label><input type=radio name=ivm value=rounds ${v.mode=='rounds'?'checked':''}> Rounds <input type=number inputmode=numeric min=1 max=99 data-iv=n value="${v.n}" aria-label="Rounds"></label></div>
+  <div class="mut tmhint">${P.R} rounds · ${f2(P.dur)} total</div>`}
+ tshow()}
+function ivSet(k,val){const v=IV();if(k=='onm')v.on=val*60+v.on%60;else if(k=='ons')v.on=Math.floor(v.on/60)*60+Math.min(59,val);else if(k=='offm')v.off=val*60+v.off%60;else if(k=='offs')v.off=Math.floor(v.off/60)*60+Math.min(59,val);else if(k=='tot')v.tot=Math.max(1,val)*60;else if(k=='n')v.n=Math.max(1,val);else if(k=='mode')v.mode=val;
+ v.on=Math.max(5,v.on);v.off=Math.max(0,v.off);S.set.tiv=v;save();if(!T.run){T.acc=0}const h=$('#tmopts .tmhint');const P=ivPlan();if(h)h.textContent=`${P.R} rounds · ${f2(P.dur)} total`;$$('[data-ivp]').forEach(b=>b.classList.toggle('on',b.dataset.ivp==v.on+','+v.off));tshow()}
+function tshow(){const s=tstate(),txt=f2(s.big),cls=['ph-'+s.ph];
+ if(s.left!=null&&T.run&&s.left>0){if(s.left<=10)cls.push('w10');if(s.left<=3.05)cls.push('w3')}
+ [['#tm',''],['#tmfs','f']].forEach(([id])=>{const el=$(id);if(!el)return;el.classList.remove('ph-on','ph-off','ph-rest','ph-sw','ph-end','w10','w3');el.classList.add(...cls)});
+ const set=(id,v)=>{const e=$(id);if(e&&e.textContent!==v)e.textContent=v};
+ set('#tmd',txt);set('#tmpd',txt);set('#tmfd',txt);set('#tmph',s.lab);set('#tmfph',s.lab);set('#tmsub',s.sub);set('#tmfsub',s.sub);
+ set('#tmpp',T.run?(T.m=='iv'?s.lab:''):(T.acc>0&&s.left!==0?'Paused':''));$('#tm').classList.toggle('run',T.run);
+ const g=$('#tgo');if(g)g.textContent=T.run?'Pause':(T.acc>0&&!(s.left===0)?'Resume':'Start');
+ const p=$('#tmpill');if(p)p.setAttribute('aria-label',`Timer ${s.lab} ${txt}. Open timer`);tvis()}
+/* one tick drives the cues: 3-2-1 beeps and flashes, phase switches, the finish */
+function ttick(){if(!T.run){tshow();return}const s=tstate();
+ if(s.left!=null){const sec=Math.ceil(s.left);if(sec!==T.lastS&&sec<=3&&sec>=1&&s.left>0){beep(660,.09);[$('#tm'),$('#tmfs')].forEach(el=>{if(!el)return;el.classList.remove('bl');void el.offsetWidth;el.classList.add('bl');clearTimeout(el._bl);el._bl=setTimeout(()=>el.classList.remove('bl'),950)})}T.lastS=sec}
+ if(T.m=='iv'&&s.key!==T.last){if(s.ph=='end'){T.run=false;T.acc=ivPlan().dur;wake(false);alarm()}else{buzz([180,80,180]);beep(s.ph=='on'?990:520,.22);flashT(s.ph=='on'?'sw-on':'sw-off')}T.last=s.key}
+ if(T.m=='rest'&&s.left<=0){T.run=false;T.acc=T.d;wake(false);alarm()}
+ tshow()}
+setInterval(ttick,200);
 
 /* ---------- settings ---------- */
 function lum(h){const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]}
@@ -2149,7 +2232,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2026.12.29.1605',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2027.01.01.1322',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
