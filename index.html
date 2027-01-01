@@ -88,7 +88,7 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 <button id="tmbig" aria-label="Show big display"><svg class="tmring" viewBox="0 0 220 220" aria-hidden="true"><g class="tks"></g><circle class="trk" cx="110" cy="110" r="94"/><circle class="arc" cx="110" cy="110" r="94" transform="rotate(-90 110 110)"/></svg><span class="tmin"><span id="tmph">Rest</span><b id="tmd">1:30</b><small id="tmsub"></small></span></button>
 <div id="tmopts"></div>
 <div class="tmb"><button class="btn" id="tgo">Start</button><button class="btn alt" id="tlap" hidden>Lap</button><button class="btn alt" id="tskip" hidden>Skip</button><button class="btn alt" id="trs">Reset</button></div></div></div>
-<button id="tmfs" hidden aria-label="Close big display"><svg class="tmring" viewBox="0 0 220 220" aria-hidden="true"><g class="tks"></g><circle class="trk" cx="110" cy="110" r="94"/><circle class="arc" cx="110" cy="110" r="94" transform="rotate(-90 110 110)"/></svg><span class="tmin"><span id="tmfph"></span><b id="tmfd"></b><small id="tmfsub"></small></span><em>Tap to close</em></button><div class="tmc"><button class="chip" data-tm="30">30s</button><button class="chip" data-tm="60">60s</button><button class="chip" data-tm="90">90s</button><button class="chip" data-tm="120">2:00</button><button class="chip" data-tm="180">3:00</button><button class="chip" data-tm="sw">Stopwatch</button></div></div>
+<button id="tmfs" hidden aria-label="Close big display"><svg class="tmring" viewBox="0 0 220 220" aria-hidden="true"><g class="tks"></g><circle class="trk" cx="110" cy="110" r="94"/><circle class="arc" cx="110" cy="110" r="94" transform="rotate(-90 110 110)"/></svg><span class="tmin"><span id="tmfph"></span><b id="tmfd"></b><small id="tmfsub"></small></span><em>Tap to close</em></button>
 <style>
 .day{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:stretch;margin-bottom:10px}
 .day .nb{border:1px solid var(--bd);background:var(--card);border-radius:10px;font-size:1.3rem;cursor:pointer}
@@ -310,6 +310,19 @@ label.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:
 #tmfs em{position:absolute;bottom:18px;font:500 .72rem Orbitron,sans-serif;letter-spacing:.2em;font-style:normal;opacity:.5;text-transform:uppercase}
 #tmfs.w10 b{transform:scale(1.06);text-shadow:0 0 50px var(--ph),0 0 6px #fff}#tmfs.w3{animation:tmfs 1s ease-in-out infinite}@keyframes tmfs{50%{filter:brightness(1.45)}}
 .phone #tmbig{width:min(230px,64vw)}.phone #tmbig b{font-size:3rem}
+/* digits scale with the dial so long times always fit */
+#tmbig{container-type:inline-size}@supports (font-size:1cqw){#tmbig b,.phone #tmbig b{font-size:19cqw}#tmbig small{font-size:max(9px,4.4cqw);max-width:66cqw}#tmbig .tmin>span{font-size:max(9px,4.6cqw)}}
+#tmfs b{font-size:min(16vw,17vh)}
+/* phone on its side: dial on the left, controls on the right */
+@media (max-height:520px) and (orientation:landscape){
+ #tmpanel{width:min(780px,calc(100vw - 24px));bottom:8px;max-height:calc(100vh - 16px);padding:10px 14px 12px}
+ #tm.open #tmpanel{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"dial head" "dial opts" "dial btns";column-gap:16px;row-gap:6px;align-items:start}
+ .tmh{grid-area:head}#tmopts{grid-area:opts}.tmb{grid-area:btns;margin-top:4px}
+ #tmbig,.phone #tmbig{grid-area:dial;align-self:center;width:min(250px,calc(100vh - 44px));margin:0}
+ .tmiv{margin-top:6px;gap:8px}.tmiv input[type=number]{min-height:34px;width:48px}.tmch .chip{min-height:34px}.tmb .btn{min-height:42px}.tmtabs button{padding:7px 4px}
+ #tmpill{bottom:10px}
+ #tmfs .tmin>span{font-size:clamp(.9rem,4.5vh,1.6rem)}#tmfs small{font-size:clamp(.7rem,3.6vh,1.1rem)}
+}
 @media (prefers-reduced-motion:reduce){#tm *,#tmfs{animation:none!important;transition:none!important}}
 </style>
 <script>/* jsPDF 2.5.1 (MIT) and jsPDF-AutoTable 3.8.2 (MIT) */
@@ -2259,7 +2272,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'✕':'⛶'});
 
 /* ---------- updates from GitHub (same idea as RV-1) ---------- */
-const APP_V='2027.01.01.1326',REPO='rvannederynen18/ryans-training-log';
+const APP_V='2027.01.01.1430',REPO='rvannederynen18/ryans-training-log';
 let NEWV=null;
 function banner(html){let b=$('#upd');if(!html){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='upd';$('header').appendChild(b)}b.innerHTML=html}
 async function checkUpdate(){if(APP_V.includes('@')||!/^(https?|file):$/.test(location.protocol))return;
